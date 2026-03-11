@@ -1,0 +1,1756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case Study | Windows 11 Readiness + NinjaRMM Field | Isaac Cooper</title>
+
+  <meta name="description" content="Case study of a PowerShell automation that evaluates Windows 11 hardware readiness, returns structured results with reasons, and can write outcomes into a NinjaRMM custom field for fleet reporting." />
+  <meta property="og:title" content="Case Study | Windows 11 Readiness + NinjaRMM Field | Isaac Cooper" />
+  <meta property="og:description" content="Implementation details, rollout strategy, results, and lessons learned from a Windows 11 readiness assessment with optional NinjaRMM custom field updates." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/projects/Automation_Scripting/scripting-win11-readiness-ninja.html" />
+  <meta property="og:image" content="https://isaacjcooper1.github.io/assets/img/logo.png" />
+
+  
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/plugins/toolbar/prism-toolbar.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/plugins/line-numbers/prism-line-numbers.min.css" />
+
+  
+  <style>
+    /* Framing + scroll */
+    pre[class*="language-"] {
+      border-radius: 10px;
+      border: 1px solid var(--code-border, #e5e7eb);
+      box-shadow: 0 1px 0 rgba(0,0,0,.04) inset;
+      overflow: auto;
+      white-space: pre;
+    }
+    pre.line-numbers { padding-left: 3.25em; }
+
+    /* Light (default / Auto when system light) */
+    :root {
+      --code-bg: #f6f8fa;
+      --code-fg: #1f2937;
+      --code-border: #e5e7eb;
+
+      --ps-comment:  #6a9955;
+      --ps-string:   #b86439;
+      --ps-number:   #0f766e;
+      --ps-variable: #0f6ab4;
+      --ps-keyword:  #0b62d6;
+      --ps-function: #7a6700;
+      --ps-operator: #374151;
+      --ps-punct:    #374151;
+    }
+    pre[class*="language-"], code[class*="language-"] {
+      background: var(--code-bg) !important;
+      color: var(--code-fg) !important;
+      text-shadow: none !important;
+    }
+
+    /* Dark (explicit or Auto when system dark) */
+    [data-theme="dark"] {
+      --code-bg: #0b1220;
+      --code-fg: #e5e7eb;
+      --code-border: #111827;
+
+      --ps-comment:  #7ca37f;
+      --ps-string:   #ce9178;
+      --ps-number:   #b5cea8;
+      --ps-variable: #4fc1ff;  /* $var */
+      --ps-keyword:  #569cd6;  /* if, foreach */
+      --ps-function: #dcdcaa;  /* Get-Item, Set-NinjaProperty */
+      --ps-operator: #c9d1d9;
+      --ps-punct:    #c9d1d9;
+    }
+
+    /* Token colors */
+    .token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--ps-comment) !important; }
+    .token.string { color: var(--ps-string) !important; }
+    .token.number { color: var(--ps-number) !important; }
+    .token.keyword { color: var(--ps-keyword) !important; font-weight: 600; }
+    .token.function { color: var(--ps-function) !important; font-weight: 600; }
+    .token.variable, .token.symbol { color: var(--ps-variable) !important; }
+    .token.operator { color: var(--ps-operator) !important; }
+    .token.punctuation { color: var(--ps-punct) !important; }
+
+    /* Toolbar (copy button) */
+    .toolbar { opacity: 1; }
+    .toolbar .toolbar-item > button {
+      background: var(--btn-bg, #4b5563);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 6px;
+      padding: .25rem .6rem;
+      font-size: .8rem;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    [data-theme="dark"] .toolbar .toolbar-item > button { --btn-bg: #374151; }
+
+    /* Monospace rendering tweaks */
+    code, pre, kbd, samp {
+      font-variant-ligatures: none;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  </style>
+</head>
+
+<body class="has-sidebar">
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+      <span>Isaac Cooper</span>
+    </a>
+
+    
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+        
+        <li class="theme-control">
+          <button id="theme-button"
+                  class="btn btn-ghost theme-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="theme-menu"
+                  title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+
+        
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="sidebar-brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input
+        id="toc-search-input"
+        type="search"
+        placeholder="Search projects, tags…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"/></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html">
+              <span class="toc-text">Homepage</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="header-portfolio.html#Certifications">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"/></svg></span>
+                <span class="toc-text">Certifications</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#contact">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                <span class="toc-text">Contact</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#about">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></span>
+                <span class="toc-text">About Me</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"/></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html">
+              <span class="toc-text">Enterprise Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="enterprise-m365-tenant-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"/></svg></span>
+                <span class="toc-text">M365 Tenant Migration</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"/></svg></span>
+                <span class="toc-text">Cisco ISE Enforcement</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-sharepoint-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"/></svg></span>
+                <span class="toc-text">SharePoint Migration</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"/></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html">
+              <span class="toc-text">Home Lab Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="homelab-truenas-server.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"/></svg></span>
+                <span class="toc-text">TrueNAS Server</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-pihole.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"/></svg></span>
+                <span class="toc-text">Pi‑Hole DNS Ad‑Blocker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-plex.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"/></svg></span>
+                <span class="toc-text">Dockerized Plex Media Server</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"/></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html">
+              <span class="toc-text">Automation and Scripting Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="scripting-winrar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"/></svg></span>
+                <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-vmware.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"/></svg></span>
+                <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"/></svg></span>
+                <span class="toc-text">Windows 11 Upgrade Preparation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-user-backup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"/></svg></span>
+                <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-HWID.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"/></svg></span>
+                <span class="toc-text">Offline Autopilot HWID Capture</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-intune-device-health.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"/></svg></span>
+                <span class="toc-text">Offboarding Readiness Checker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-cleanup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"/></svg></span>
+                <span class="toc-text">Post‑Migration Remediation &amp; Device Cleanup</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-orphan.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"/></svg></span>
+                <span class="toc-text">Post‑Migration Orphan Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-taskbar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"/></svg></span>
+                <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-nic-profiles.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"/></svg></span>
+                <span class="toc-text">Remove NIC Profiles &amp; Enforce Wired 802.1X</span>
+              </a>
+            </li>
+            
+            <li>
+              <a class="toc-link" href="scripting-disable-wired-8021x.html" aria-current="page">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"/></svg></span>
+                <span class="toc-text">Disable Wired 802.1X at Scale</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-portfolio.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"/></svg></span>
+                <span class="toc-text">Personal Portfolio</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+
+<main>
+
+  
+  <section class="hero">
+    <div class="container">
+      <h1>Windows 11 Hardware Readiness + NinjaRMM Field — Case Study</h1>
+
+      <p class="lead">
+        Developed a PowerShell-driven assessment that evaluates <strong>Windows 11 hardware readiness</strong> across CPU, RAM,
+  storage, TPM, and Secure Boot—with detailed <strong>reason codes</strong> and support for Microsoft’s
+  <strong>i7‑7820HQ exception path</strong>. The workflow emits a clean, human‑readable result with machine‑friendly exit 
+  codes and can optionally <strong>write the outcome to a NinjaRMM custom field</strong>, enabling fleet-wide reporting, 
+  automated targeting, and structured upgrade planning across diverse hardware.
+
+      </p>
+
+      <div class="pill-list" role="list" aria-label="Tech stack &amp; tags">
+        <li>PowerShell</li>
+        <li>CIM/WMI</li>
+        <li>TPM &amp; Secure Boot</li>
+        <li>CPU Family Validation</li>
+        <li>Exception Handling (i7‑7820HQ)</li>
+        <li>NinjaRMM Custom Fields</li>
+        <li>Automation Signals (exit codes)</li>
+        <li>Windows 11 Readiness</li>
+      </div>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#automationScript">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="overview" class="section">
+    <div class="container narrow">
+      <h2>Overview</h2>
+      <p>
+        To plan a controlled Windows 11 uplift, we needed a reliable, automation‑friendly assessment that returns a single string result
+        (<em>Capable</em>, <em>Not Capable</em>, <em>Failed To Run</em>, <em>Undetermined</em>) with reasons, and can optionally record that
+        result into a <strong>NinjaRMM custom field</strong>. This script adapts Microsoft’s hardware readiness checks, adds robust CIM/WMI logic,
+        returns clear reasons, and handles a well‑known exception for approved <strong>Intel i7‑7820HQ</strong> devices.
+      </p>
+
+      <div class="grid two">
+        <div>
+          <h3>Objectives &amp; Success Criteria</h3>
+          <ul>
+            <li>Report readiness with a single, human‑readable string + machine‑readable exit codes.</li>
+            <li>Capture <strong>specific failure reasons</strong> to guide remediation (e.g., TPM version, disk size).</li>
+            <li>Optionally write the result to a <strong>NinjaRMM custom field</strong> for dashboards and targeting.</li>
+            <li>Support PowerShell 5/7 with CIM/WMI; error safe with try/catch and non‑zero exits.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Environment &amp; Dependencies</h3>
+          <ul class="pill-list">
+            <li>Windows 10 (assessment runs), not Windows 11</li>
+            <li>PowerShell 5.1+ or 7.x</li>
+            <li>Admin privileges for some checks (e.g., Secure Boot)</li>
+            <li>(Optional) NinjaRMM CLI/Cmdlets available on device</li>
+          </ul>
+        </div>
+      </div>
+
+      <article class="card" style="margin-top:1rem;">
+        <p><strong>Note:</strong> If the device is already on <em>Windows 11</em>, the script aborts early with a clear message and non‑zero exit—preventing redundant writes and skewed metrics.</p>
+      </article>
+    </div>
+  </section>
+
+  
+  <section id="architecture" class="section alt">
+    <div class="container">
+      <h2>Architecture &amp; Flow</h2>
+
+      <p>
+        High‑level flow: <strong>Resolve custom field name</strong> → <strong>OS guard (abort on Win11)</strong> →
+        <strong>Run readiness checks (Storage, RAM, CPU, TPM, Secure Boot)</strong> → <strong>Apply i7‑7820HQ exception (approved models)</strong> →
+        <strong>Build result string + reasons</strong> → <em>(Optional)</em> <strong>Set NinjaRMM custom field</strong> → <strong>Emit exit code</strong>.
+      </p>
+
+      
+      <style>
+        .diagram { color: var(--text); }
+        [data-theme="dark"] .diagram { color: var(--text); }
+        @media (prefers-color-scheme: dark) {
+          :root:not([data-theme]) .diagram { color: var(--text); }
+        }
+        .diagram .box { fill: #dce6f2; stroke: currentColor; vector-effect: non-scaling-stroke; }
+        [data-theme="dark"] .diagram .box { fill: #1f2937; stroke: currentColor; }
+        .diagram .arrow { stroke: currentColor; stroke-width:3; marker-end: url(#arrowhead); vector-effect: non-scaling-stroke; }
+        .diagram .label, .diagram .caption { fill: currentColor; }
+      </style>
+
+      <article class="card" style="padding:1.5rem;">
+        <div class="diagram" style="width:100%; overflow:auto;">
+          <svg viewBox="0 0 2100 260" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; height:auto;">
+            <defs>
+              <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+                <polygon points="0 0, 10 5, 0 10" fill="currentColor"/>
+              </marker>
+            </defs>
+
+            <style>
+              .box { stroke-width:2; rx:10; ry:10; }
+              .label { font-family: Segoe UI, Arial; font-size:22px; text-anchor:middle; dominant-baseline:middle; }
+              .caption { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; }
+            </style>
+
+            
+            <rect class="box" x="40" y="60" width="260" height="120" />
+            <text class="label" x="170" y="120">Resolve Custom Field</text>
+            <line class="arrow" x1="300" y1="120" x2="350" y2="120"/>
+
+            
+            <rect class="box" x="350" y="60" width="220" height="120"/>
+            <text class="label" x="460" y="120">OS Guard</text>
+            <line class="arrow" x1="570" y1="120" x2="620" y2="120"/>
+
+            
+            <rect class="box" x="620" y="60" width="420" height="120"/>
+            <text class="label" x="830" y="120">Storage • Memory • CPU • TPM • Secure Boot</text>
+            <line class="arrow" x1="1040" y1="120" x2="1090" y2="120"/>
+
+            
+            <rect class="box" x="1090" y="60" width="300" height="120"/>
+            <text class="label" x="1240" y="120">i7‑7820HQ Exception</text>
+            <line class="arrow" x1="1390" y1="120" x2="1440" y2="120"/>
+
+            
+            <rect class="box" x="1440" y="60" width="260" height="120"/>
+            <text class="label" x="1570" y="120">Build Result + Reasons</text>
+            <line class="arrow" x1="1700" y1="120" x2="1750" y2="120"/>
+
+            
+            <rect class="box" x="1750" y="60" width="300" height="120"/>
+            <text class="label" x="1900" y="120">(Opt) Set Ninja Field</text>
+
+            <text x="1050" y="220" class="caption">
+              Controls: Strong Error Handling • Non‑zero Exit on Failure • Human‑Readable Output
+            </text>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  
+  <section id="implementation" class="section">
+    <div class="container">
+      <h2>Implementation Details</h2>
+
+      <ol class="step-list">
+        <li>
+          <strong>Phase 1 — Readiness &amp; Inputs</strong>
+          <ul>
+            <li>Optional input: <code>-CustomFieldName</code> param or <code>$env:customFieldName</code> to target a NinjaRMM custom field.</li>
+            <li>Guard: abort early (non‑zero) if device is already on Windows 11.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 2 — Readiness Checks</strong>
+          <ul>
+            <li>Storage ≥ 64 GB, RAM ≥ 4 GB, CPU: 64‑bit, ≥ 1 GHz, ≥ 2 logical cores, supported family.</li>
+            <li>TPM ≥ 2.0 and Secure Boot capable (catches platform exceptions and permissions issues).</li>
+            <li>Special exception: Intel i7‑7820HQ allowed for approved models (Surface Studio 2, Precision 5520).</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 3 — Result &amp; Reasons</strong>
+          <ul>
+            <li>Return codes: <code>0=Capable</code>, <code>1=Not Capable</code>, <code>-2=Failed To Run</code>, else <em>Undetermined</em>.</li>
+            <li>Result string includes human‑readable reasons (e.g., <em>“Not Capable - Storage, TPM”</em>).</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 4 — Optional NinjaRMM Update</strong>
+          <ul>
+            <li>Writes result to a target custom field with type handling and dropdown option resolution.</li>
+            <li>Character‑limit safeguards; exceptions don’t fail the whole assessment.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 5 — Automation Signals</strong>
+          <ul>
+            <li>Non‑zero exit on failure or undetermined states, enabling Compliance/PR detection logic.</li>
+            <li>Console output: the final “Result: …” line for easy operator review.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  
+  <section id="automationScript" class="section alt">
+    <div class="container">
+      <h2>PowerShell Automation Script</h2>
+
+      <article class="card">
+        <h3>PowerShell — Windows 11 Readiness + Optional NinjaRMM Custom Field Update</h3>
+        <pre class="line-numbers" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">
+[CmdletBinding()]
+param (
+    [Parameter()]
+    [String]$CustomFieldName
+)
+
+begin {
+    # Single place to initialize and use the script-wide exit code
+    $script:ExitCode = 0
+
+    # Prefer env override if present and not "null"
+    if ($env:customFieldName -and $env:customFieldName -notlike "null") {
+        $CustomFieldName = $env:customFieldName
+    }
+    if ($CustomFieldName) { $CustomFieldName = $CustomFieldName.Trim() }
+
+    # Determine OS (Win11 is a guard-rail to stop early)
+    try {
+        $OS = if ($PSVersionTable.PSVersion.Major -lt 3) {
+            Get-WmiObject -Class Win32_OperatingSystem -ErrorAction Stop
+        } else {
+            Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
+        }
+    } catch {
+        Write-Host -Object "[Error] Unable to retrieve information about the current operating system."
+        Write-Host -Object "[Error] $($_.Exception.Message)"
+        exit 1
+    }
+
+    if ($OS.Caption -match "Windows 11") {
+        Write-Host -Object "[Error] This device is already running Windows 11."
+        exit 1
+    }
+
+    function Get-HardwareReadiness {
+
+        $exitCode = 0
+
+        [int]$MinOSDiskSizeGB = 64
+        [int]$MinMemoryGB = 4
+        [uint32]$MinClockSpeedMHz = 1000
+        [uint32]$MinLogicalCores = 2
+        [uint16]$RequiredAddressWidth = 64
+
+        $PASS_STRING = "PASS"
+        $FAIL_STRING = "FAIL"
+        $FAILED_TO_RUN_STRING = "FAILED TO RUN"
+        $UNDETERMINED_CAPS_STRING = "UNDETERMINED"
+        $UNDETERMINED_STRING = "Undetermined"
+        $CAPABLE_STRING = "Capable"
+        $NOT_CAPABLE_STRING = "Not capable"
+        $CAPABLE_CAPS_STRING = "CAPABLE"
+        $NOT_CAPABLE_CAPS_STRING = "NOT CAPABLE"
+        $STORAGE_STRING = "Storage"
+        $OS_DISK_SIZE_STRING = "OSDiskSize"
+        $MEMORY_STRING = "Memory"
+        $SYSTEM_MEMORY_STRING = "System_Memory"
+        $GB_UNIT_STRING = "GB"
+        $TPM_STRING = "TPM"
+        $TPM_VERSION_STRING = "TPMVersion"
+        $PROCESSOR_STRING = "Processor"
+        $SECUREBOOT_STRING = "SecureBoot"
+        $I7_7820HQ_CPU_STRING = "i7-7820hq CPU"
+
+        # Log formats
+        $logFormat             = '{0}: {1}={2}. {3}; '
+        $logFormatWithUnit     = '{0}: {1}={2}{3}. {4}; '
+        $logFormatReturnReason = '{0}, '
+        $logFormatException    = '{0}; '
+        $logFormatWithBlob     = '{0}: {1}. {2}; '
+
+        # Default (-2) until checks run
+        $outObject = @{
+            returnCode   = -2
+            returnResult = $FAILED_TO_RUN_STRING
+            returnReason = ""
+            logging      = ""
+        }
+
+        function UpdateReturnCode {
+            param(
+                [Parameter(Mandatory=$true)]
+                [ValidateRange(-2,1)]
+                [int]$ReturnCode
+            )
+            switch ($ReturnCode) {
+                0  { if ($outObject.returnCode -eq -2) { $outObject.returnCode = $ReturnCode } }
+                1  { $outObject.returnCode = $ReturnCode }
+                -1 { if ($outObject.returnCode -ne 1) { $outObject.returnCode = $ReturnCode } }
+            }
+        }
+
+$Source = "@"
+using Microsoft.Win32;
+using System;
+using System.Runtime.InteropServices;
+
+public class CpuFamilyResult
+{
+    public bool IsValid { get; set; }
+    public string Message { get; set; }
+}
+
+public class CpuFamily
+{
+    [StructLayout(LayoutKind.Sequential)]
+    public struct SYSTEM_INFO
+    {
+        public ushort ProcessorArchitecture;
+        ushort Reserved;
+        public uint PageSize;
+        public IntPtr MinimumApplicationAddress;
+        public IntPtr MaximumApplicationAddress;
+        public IntPtr ActiveProcessorMask;
+        public uint NumberOfProcessors;
+        public uint ProcessorType;
+        public uint AllocationGranularity;
+        public ushort ProcessorLevel;
+        public ushort ProcessorRevision;
+    }
+
+    [DllImport("kernel32.dll")]
+    internal static extern void GetNativeSystemInfo(ref SYSTEM_INFO lpSystemInfo);
+
+    public enum ProcessorFeature : uint
+    {
+        ARM_SUPPORTED_INSTRUCTIONS = 34
+    }
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool IsProcessorFeaturePresent(ProcessorFeature processorFeature);
+
+    private const ushort PROCESSOR_ARCHITECTURE_X86 = 0;
+    private const ushort PROCESSOR_ARCHITECTURE_ARM64 = 12;
+    private const ushort PROCESSOR_ARCHITECTURE_X64 = 9;
+
+    private const string INTEL_MANUFACTURER = "GenuineIntel";
+    private const string AMD_MANUFACTURER = "AuthenticAMD";
+    private const string QUALCOMM_MANUFACTURER = "Qualcomm Technologies Inc";
+
+    public static CpuFamilyResult Validate(string manufacturer, ushort processorArchitecture)
+    {
+        CpuFamilyResult cpuFamilyResult = new CpuFamilyResult();
+
+        if (string.IsNullOrWhiteSpace(manufacturer))
+        {
+            cpuFamilyResult.IsValid = false;
+            cpuFamilyResult.Message = "Manufacturer is null or empty";
+            return cpuFamilyResult;
+        }
+
+        string registryPath = "HKEY_LOCAL_MACHINE\\Hardware\\Description\\System\\CentralProcessor\\0";
+        SYSTEM_INFO sysInfo = new SYSTEM_INFO();
+        GetNativeSystemInfo(ref sysInfo);
+
+        switch (processorArchitecture)
+        {
+            case PROCESSOR_ARCHITECTURE_ARM64:
+                if (manufacturer.Equals(QUALCOMM_MANUFACTURER, StringComparison.OrdinalIgnoreCase))
+                {
+                    bool isArmv81Supported = IsProcessorFeaturePresent(ProcessorFeature.ARM_SUPPORTED_INSTRUCTIONS);
+                    if (!isArmv81Supported)
+                    {
+                        string registryName = "CP 4030";
+                        long registryValue = (long)Registry.GetValue(registryPath, registryName, -1);
+                        long atomicResult = (registryValue >> 20) & 0xF;
+                        if (atomicResult >= 2) { isArmv81Supported = true; }
+                    }
+                    cpuFamilyResult.IsValid = isArmv81Supported;
+                    cpuFamilyResult.Message = isArmv81Supported ? "" : "Processor does not implement ARM v8.1 atomic instruction";
+                }
+                else
+                {
+                    cpuFamilyResult.IsValid = false;
+                    cpuFamilyResult.Message = "The processor isn't currently supported for Windows 11";
+                }
+                break;
+
+            case PROCESSOR_ARCHITECTURE_X64:
+            case PROCESSOR_ARCHITECTURE_X86:
+                int cpuFamily = sysInfo.ProcessorLevel;
+                int cpuModel = (sysInfo.ProcessorRevision >> 8) & 0xFF;
+                int cpuStepping = sysInfo.ProcessorRevision & 0xFF;
+
+                if (manufacturer.Equals(INTEL_MANUFACTURER, StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        cpuFamilyResult.IsValid = true;
+                        cpuFamilyResult.Message = "";
+                        if (cpuFamily >= 6 && cpuModel <= 95 && !(cpuFamily == 6 && cpuModel == 85))
+                        {
+                            cpuFamilyResult.IsValid = false;
+                            cpuFamilyResult.Message = "";
+                        }
+                        else if (cpuFamily == 6 && (cpuModel == 142 || cpuModel == 158) && cpuStepping == 9)
+                        {
+                            string registryName = "Platform Specific Field 1";
+                            int registryValue = (int)Registry.GetValue(registryPath, registryName, -1);
+                            if ((cpuModel == 142 && registryValue != 16) || (cpuModel == 158 && registryValue != 8))
+                            {
+                                cpuFamilyResult.IsValid = false;
+                            }
+                            cpuFamilyResult.Message = "PlatformId " + registryValue;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        cpuFamilyResult.IsValid = false;
+                        cpuFamilyResult.Message = "Exception:" + ex.GetType().Name;
+                    }
+                }
+                else if (manufacturer.Equals(AMD_MANUFACTURER, StringComparison.OrdinalIgnoreCase))
+                {
+                    cpuFamilyResult.IsValid = true;
+                    cpuFamilyResult.Message = "";
+                    if (cpuFamily < 23 || (cpuFamily == 23 && (cpuModel == 1 || cpuModel == 17)))
+                    {
+                        cpuFamilyResult.IsValid = false;
+                    }
+                }
+                else
+                {
+                    cpuFamilyResult.IsValid = false;
+                    cpuFamilyResult.Message = "Unsupported Manufacturer: " + manufacturer + ", Architecture: " + processorArchitecture + ", CPUFamily: " + sysInfo.ProcessorLevel + ", ProcessorRevision: " + sysInfo.ProcessorRevision;
+                }
+                break;
+
+            default:
+                cpuFamilyResult.IsValid = false;
+                cpuFamilyResult.Message = "Unsupported CPU category. Manufacturer: " + manufacturer + ", Architecture: " + processorArchitecture + ", CPUFamily: " + sysInfo.ProcessorLevel + ", ProcessorRevision: " + sysInfo.ProcessorRevision;
+                break;
+        }
+        return cpuFamilyResult;
+    }
+}
+"@
+
+        # ---------- Storage ----------
+        try {
+            $osDrive = Get-CimInstance -Class Win32_OperatingSystem -ErrorAction Stop |
+                       Select-Object -Property SystemDrive
+            $osDriveSize = Get-CimInstance -Class Win32_LogicalDisk -ErrorAction Stop -Filter "DeviceID='$($osDrive.SystemDrive)'" |
+                           Select-Object @{Name = "SizeGB"; Expression = { [int]($_.Size / 1GB) } }
+
+            if ($null -eq $osDriveSize) {
+                UpdateReturnCode -ReturnCode 1
+                $outObject.returnReason += $logFormatReturnReason -f $STORAGE_STRING
+                $outObject.logging += $logFormatWithBlob -f $STORAGE_STRING, "Storage is null", $FAIL_STRING
+                $exitCode = 1
+            } elseif ($osDriveSize.SizeGB -lt $MinOSDiskSizeGB) {
+                UpdateReturnCode -ReturnCode 1
+                $outObject.returnReason += $logFormatReturnReason -f $STORAGE_STRING
+                $outObject.logging += $logFormatWithUnit -f $STORAGE_STRING, $OS_DISK_SIZE_STRING, ($osDriveSize.SizeGB), $GB_UNIT_STRING, $FAIL_STRING
+                $exitCode = 1
+            } else {
+                $outObject.logging += $logFormatWithUnit -f $STORAGE_STRING, $OS_DISK_SIZE_STRING, ($osDriveSize.SizeGB), $GB_UNIT_STRING, $PASS_STRING
+                UpdateReturnCode -ReturnCode 0
+            }
+        } catch {
+            UpdateReturnCode -ReturnCode -1
+            $outObject.logging += $logFormat -f $STORAGE_STRING, $OS_DISK_SIZE_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+            $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+            $exitCode = 1
+        }
+
+        # ---------- Memory ----------
+        try {
+            $memory = Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop |
+                      Measure-Object -Property Capacity -Sum |
+                      Select-Object @{Name="SizeGB"; Expression={ [int]($_.Sum / 1GB) }}
+
+            if ($null -eq $memory) {
+                UpdateReturnCode -ReturnCode 1
+                $outObject.returnReason += $logFormatReturnReason -f $MEMORY_STRING
+                $outObject.logging += $logFormatWithBlob -f $MEMORY_STRING, "Memory is null", $FAIL_STRING
+                $exitCode = 1
+            } elseif ($memory.SizeGB -lt $MinMemoryGB) {
+                UpdateReturnCode -ReturnCode 1
+                $outObject.returnReason += $logFormatReturnReason -f $MEMORY_STRING
+                $outObject.logging += $logFormatWithUnit -f $MEMORY_STRING, $SYSTEM_MEMORY_STRING, ($memory.SizeGB), $GB_UNIT_STRING, $FAIL_STRING
+                $exitCode = 1
+            } else {
+                $outObject.logging += $logFormatWithUnit -f $MEMORY_STRING, $SYSTEM_MEMORY_STRING, ($memory.SizeGB), $GB_UNIT_STRING, $PASS_STRING
+                UpdateReturnCode -ReturnCode 0
+            }
+        } catch {
+            UpdateReturnCode -ReturnCode -1
+            $outObject.logging += $logFormat -f $MEMORY_STRING, $SYSTEM_MEMORY_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+            $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+            $exitCode = 1
+        }
+
+        # ---------- TPM ----------
+        try {
+            $tpm = Get-Tpm
+            if ($null -eq $tpm) {
+                UpdateReturnCode -ReturnCode 1
+                $outObject.returnReason += $logFormatReturnReason -f $TPM_STRING
+                $outObject.logging += $logFormatWithBlob -f $TPM_STRING, "TPM is null", $FAIL_STRING
+                $exitCode = 1
+            } elseif ($tpm.TpmPresent) {
+                $tpmVersion = Get-CimInstance -Class Win32_Tpm -Namespace root\CIMV2\Security\MicrosoftTpm -ErrorAction Stop |
+                              Select-Object -Property SpecVersion
+
+                if (-not $tpmVersion -or -not $tpmVersion.SpecVersion) {
+                    UpdateReturnCode -ReturnCode 1
+                    $outObject.returnReason += $logFormatReturnReason -f $TPM_STRING
+                    $outObject.logging += $logFormat -f $TPM_STRING, $TPM_VERSION_STRING, "null", $FAIL_STRING
+                    $exitCode = 1
+                } else {
+                    $raw = ($tpmVersion.SpecVersion -split ",")[0]
+                    $majorVersion = 0
+                    if (-not [int]::TryParse($raw, [ref]$majorVersion)) {
+                        $majorVersion = 0
+                    }
+                    if ($majorVersion -lt 2) {
+                        UpdateReturnCode -ReturnCode 1
+                        $outObject.returnReason += $logFormatReturnReason -f $TPM_STRING
+                        $outObject.logging += $logFormat -f $TPM_STRING, $TPM_VERSION_STRING, ($tpmVersion.SpecVersion), $FAIL_STRING
+                        $exitCode = 1
+                    } else {
+                        $outObject.logging += $logFormat -f $TPM_STRING, $TPM_VERSION_STRING, ($tpmVersion.SpecVersion), $PASS_STRING
+                        UpdateReturnCode -ReturnCode 0
+                    }
+                }
+            } else {
+                if ($tpm.GetType().Name -eq "String") {
+                    UpdateReturnCode -ReturnCode -1
+                    $outObject.logging += $logFormat -f $TPM_STRING, $TPM_VERSION_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+                    $outObject.logging += $logFormatException -f $tpm
+                } else {
+                    UpdateReturnCode -ReturnCode 1
+                    $outObject.returnReason += $logFormatReturnReason -f $TPM_STRING
+                    $outObject.logging += $logFormat -f $TPM_STRING, $TPM_VERSION_STRING, ($tpm.TpmPresent), $FAIL_STRING
+                }
+                $exitCode = 1
+            }
+        } catch {
+            UpdateReturnCode -ReturnCode -1
+            $outObject.logging += $logFormat -f $TPM_STRING, $TPM_VERSION_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+            $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+            $exitCode = 1
+        }
+
+        # ---------- CPU ----------
+        try {
+            $cpuDetails = @(Get-CimInstance -Class Win32_Processor -ErrorAction Stop)[0]
+            if ($null -eq $cpuDetails) {
+                UpdateReturnCode -ReturnCode 1
+                $exitCode = 1
+                $outObject.returnReason += $logFormatReturnReason -f $PROCESSOR_STRING
+                $outObject.logging += $logFormatWithBlob -f $PROCESSOR_STRING, "CpuDetails is null", $FAIL_STRING
+            } else {
+                $processorCheckFailed = $false
+
+                if ($null -eq $cpuDetails.AddressWidth -or $cpuDetails.AddressWidth -ne $RequiredAddressWidth) {
+                    UpdateReturnCode -ReturnCode 1; $processorCheckFailed = $true; $exitCode = 1
+                }
+                if ($null -eq $cpuDetails.MaxClockSpeed -or $cpuDetails.MaxClockSpeed -le $MinClockSpeedMHz) {
+                    UpdateReturnCode -ReturnCode 1; $processorCheckFailed = $true; $exitCode = 1
+                }
+                if ($null -eq $cpuDetails.NumberOfLogicalProcessors -or $cpuDetails.NumberOfLogicalProcessors -lt $MinLogicalCores) {
+                    UpdateReturnCode -ReturnCode 1; $processorCheckFailed = $true; $exitCode = 1
+                }
+
+                # Compile the helper type once per session
+                if (-not ('CpuFamily' -as [type])) {
+                    Add-Type -TypeDefinition $Source -ErrorAction Stop
+                }
+
+                $cpuFamilyResult = [CpuFamily]::Validate([string]$cpuDetails.Manufacturer, [uint16]$cpuDetails.Architecture)
+                $cpuDetailsLog = "{AddressWidth=$($cpuDetails.AddressWidth); MaxClockSpeed=$($cpuDetails.MaxClockSpeed); NumberOfLogicalCores=$($cpuDetails.NumberOfLogicalProcessors); Manufacturer=$($cpuDetails.Manufacturer); Caption=$($cpuDetails.Caption); $($cpuFamilyResult.Message)}"
+
+                if (-not $cpuFamilyResult.IsValid) {
+                    UpdateReturnCode -ReturnCode 1
+                    $processorCheckFailed = $true
+                    $exitCode = 1
+                }
+
+                if ($processorCheckFailed) {
+                    $outObject.returnReason += $logFormatReturnReason -f $PROCESSOR_STRING
+                    $outObject.logging += $logFormatWithBlob -f $PROCESSOR_STRING, $cpuDetailsLog, $FAIL_STRING
+                } else {
+                    $outObject.logging += $logFormatWithBlob -f $PROCESSOR_STRING, $cpuDetailsLog, $PASS_STRING
+                    UpdateReturnCode -ReturnCode 0
+                }
+            }
+        } catch {
+            UpdateReturnCode -ReturnCode -1
+            $outObject.logging += $logFormat -f $PROCESSOR_STRING, $PROCESSOR_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+            $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+            $exitCode = 1
+        }
+
+        # ---------- Secure Boot ----------
+        try {
+            $null = Confirm-SecureBootUEFI
+            $outObject.logging += $logFormatWithBlob -f $SECUREBOOT_STRING, $CAPABLE_STRING, $PASS_STRING
+            UpdateReturnCode -ReturnCode 0
+        } catch [System.PlatformNotSupportedException] {
+            UpdateReturnCode -ReturnCode 1
+            $outObject.returnReason += $logFormatReturnReason -f $SECUREBOOT_STRING
+            $outObject.logging += $logFormatWithBlob -f $SECUREBOOT_STRING, $NOT_CAPABLE_STRING, $FAIL_STRING
+            $exitCode = 1
+        } catch [System.UnauthorizedAccessException] {
+            UpdateReturnCode -ReturnCode -1
+            $outObject.logging += $logFormatWithBlob -f $SECUREBOOT_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+            $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+            $exitCode = 1
+        } catch {
+            UpdateReturnCode -ReturnCode -1
+            $outObject.logging += $logFormatWithBlob -f $SECUREBOOT_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+            $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+            $exitCode = 1
+        }
+
+        # ---------- Intel i7-7820HQ exception ----------
+        try {
+            $supportedDevices = @('surface studio 2', 'precision 5520')
+            $systemInfo = @(Get-CimInstance -Class Win32_ComputerSystem -ErrorAction Stop)[0]
+            if ($cpuDetails -and ($cpuDetails.Name -match '(?i)i7-7820hq')) {
+                $modelOrSKUCheckLog = $systemInfo.Model.Trim()
+                if ($supportedDevices -contains $modelOrSKUCheckLog.ToLowerInvariant()) {
+                    $outObject.logging += $logFormatWithBlob -f $I7_7820HQ_CPU_STRING, $modelOrSKUCheckLog, $PASS_STRING
+                    $outObject.returnCode = 0
+                    $exitCode = 0
+                }
+            }
+        } catch {
+            if ($outObject.returnCode -ne 0) {
+                UpdateReturnCode -ReturnCode -1
+                $outObject.logging += $logFormatWithBlob -f $I7_7820HQ_CPU_STRING, $UNDETERMINED_STRING, $UNDETERMINED_CAPS_STRING
+                $outObject.logging += $logFormatException -f "$($_.Exception.GetType().Name) $($_.Exception.Message)"
+                $exitCode = 1
+            }
+        }
+
+        switch ($outObject.returnCode) {
+            0  { $outObject.returnResult = $CAPABLE_CAPS_STRING }
+            1  { $outObject.returnResult = $NOT_CAPABLE_CAPS_STRING }
+            -1 { $outObject.returnResult = $UNDETERMINED_CAPS_STRING }
+            -2 { $outObject.returnResult = $FAILED_TO_RUN_STRING }
+        }
+
+        $outObject | ConvertTo-Json -Compress
+    }
+
+    function Set-NinjaProperty {
+        [CmdletBinding()]
+        Param(
+            [Parameter(Mandatory = $True)]
+            [String]$Name,
+            [Parameter()]
+            [String]$Type,
+            [Parameter(Mandatory = $True, ValueFromPipeline = $True)]
+            $Value,
+            [Parameter()]
+            [String]$DocumentName,
+            [Parameter()]
+            [Switch]$Piped
+        )
+
+        # Normalize NBSP in WYSIWYG (strip stray Latin-1 NBSP to HTML &nbsp;)
+        if ($Type -eq "WYSIWYG") {
+            $Value = $Value -replace 'Â\u00A0', '&nbsp;'
+        }
+
+        $Characters = $Value | ConvertTo-Json | Measure-Object -Character | Select-Object -ExpandProperty Characters
+
+        if ($Piped -and $Characters -ge 200000) {
+            throw [System.ArgumentOutOfRangeException]::New("Character limit exceeded: the value is greater than or equal to 200,000 characters.")
+        }
+        if (!$Piped -and $Characters -ge 45000) {
+            throw [System.ArgumentOutOfRangeException]::New("Character limit exceeded: the value is greater than or equal to 45,000 characters.")
+        }
+
+        $DocumentationParams = @{}
+        if ($DocumentName) { $DocumentationParams["DocumentName"] = $DocumentName }
+
+        $ValidFields  = "Attachment","Checkbox","Date","Date or Date Time","Decimal","Dropdown","Email","Integer","IP Address","MultiLine","MultiSelect","Phone","Secure","Text","Time","URL","WYSIWYG"
+        if ($Type -and $ValidFields -notcontains $Type) {
+            Write-Warning "$Type is an invalid type. See Ninja documentation for valid types."
+        }
+
+        $NeedsOptions = "Dropdown"
+        if ($DocumentName) {
+            if ($NeedsOptions -contains $Type) {
+                $NinjaPropertyOptions = Ninja-Property-Docs-Options -AttributeName $Name @DocumentationParams 2>&1
+            }
+        } else {
+            if ($NeedsOptions -contains $Type) {
+                $NinjaPropertyOptions = Ninja-Property-Options -Name $Name 2>&1
+            }
+        }
+
+        if ($NinjaPropertyOptions.Exception) { throw $NinjaPropertyOptions }
+
+        switch ($Type) {
+            "Checkbox" { $NinjaValue = [System.Convert]::ToBoolean($Value) }
+            "Date or Date Time" {
+                $Date = (Get-Date $Value).ToUniversalTime()
+                $TimeSpan = New-TimeSpan (Get-Date "1970-01-01 00:00:00") $Date
+                $NinjaValue = $TimeSpan.TotalSeconds
+            }
+            "Dropdown" {
+                $Options = $NinjaPropertyOptions -replace '=', ',' | ConvertFrom-Csv -Header "GUID","Name"
+                $Selection = $Options | Where-Object { $_.Name -eq $Value } | Select-Object -First 1 -ExpandProperty GUID
+                if (-not $Selection) {
+                    throw [System.ArgumentOutOfRangeException]::New("Value is not present in dropdown options.")
+                }
+                $NinjaValue = $Selection
+            }
+            default { $NinjaValue = $Value }
+        }
+
+        if ($DocumentName) {
+            $CustomField = Ninja-Property-Docs-Set -AttributeName $Name -AttributeValue $NinjaValue @DocumentationParams 2>&1
+        } else {
+            try {
+                if ($Piped) {
+                    $CustomField = $NinjaValue | Ninja-Property-Set-Piped -Name $Name 2>&1
+                } else {
+                    $CustomField = Ninja-Property-Set -Name $Name -Value $NinjaValue 2>&1
+                }
+            } catch {
+                Write-Host -Object "[Error] Failed to set custom field."
+                throw
+            }
+        }
+
+        if ($CustomField.Exception) {
+            throw $CustomField
+        }
+    }
+}
+process {
+    try {
+        $ErrorActionPreference = "Stop"
+
+        Write-Host -Object "Verifying Windows 11 compatibility."
+        # IMPORTANT: Remove Select-Object -Unique; it breaks JSON strings.
+        $Result = Get-HardwareReadiness | ConvertFrom-Json
+        Write-Host -Object "Successfully retrieved Windows 11 compatibility results.`n"
+
+        $ErrorActionPreference = "Continue"
+    } catch {
+        Write-Host -Object "[Error] $($_.Exception.Message)"
+        Write-Host -Object "[Error] Failed to retrieve Windows 11 compatibility results."
+        exit 1
+    }
+
+    switch ($Result.returnCode) {
+        0 { $ResultString = "Capable" }
+        1 { $ResultString = "[Alert] Not Capable" }
+        -2 { $ResultString = "[Error] Failed To Run"; $script:ExitCode = 1 }
+        default { $ResultString = "[Error] Undetermined"; $script:ExitCode = 1 }
+    }
+
+    if ($Result.returnReason) {
+        $ResultString = "$ResultString - $($Result.returnReason)"
+        $ResultString = $ResultString -replace ",\s*$"
+    }
+
+    if ($CustomFieldName) {
+        try {
+            Write-Host -Object "Attempting to set Custom Field '$CustomFieldName'."
+            Set-NinjaProperty -Name $CustomFieldName -Value $ResultString
+            Write-Host -Object "Successfully set Custom Field '$CustomFieldName!'`n"
+        } catch {
+            Write-Host -Object "[Error] $($_.Exception.Message)"
+            Write-Host -Object ""
+            $script:ExitCode = 1
+        }
+    }
+
+    Write-Host -Object "Result: $ResultString"
+    exit $script:ExitCode
+}
+end { }</code></pre>
+      </article>
+
+      <div class="grid two">
+        <article class="card">
+          <h3>Intune Detection (Capable vs Not Capable)</h3>
+          <p>Re-run the readiness quickly and return success only for <strong>Capable</strong> devices (useful for ring targeting).</p>
+<pre class="line-numbers" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">$r = powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\win11-readiness.ps1" 2>$null
+if ($LASTEXITCODE -eq 0 -and ($r -match 'Result:\s*Capable')) { exit 0 } else { exit 1 }</code></pre>
+        </article>
+
+        <article class="card">
+          <h3>Proactive Remediation (Record to Ninja)</h3>
+          <p>Supply a custom field name at runtime via environment variable (no script edits needed).</p>
+<pre class="line-numbers" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">$env:customFieldName = 'Windows 11 Readiness'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\win11-readiness.ps1"</code></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="results" class="section">
+    <div class="container">
+      <h2>Results &amp; Outcomes</h2>
+
+      <div class="grid cards">
+        <article class="card">
+          <h3>Operational Outcomes</h3>
+          <ul>
+            <li>Consistent readiness signal across mixed hardware with clear reasons for failure.</li>
+            <li>Optional write‑back to NinjaRMM enables dashboards and upgrade ring targeting.</li>
+            <li>Non‑zero exits enable reliable Compliance / PR detection logic.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Validation</h3>
+          <ul>
+            <li>Manual spot checks of TPM/Secure Boot/CPU details match returned reasons.</li>
+            <li>Ninja custom field values align with console output and exit codes.</li>
+            <li>Edge cases (e.g., SecureBoot cmdlet permissions) handled gracefully.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Business Value</h3>
+          <ul>
+            <li>Faster Windows 11 planning with precise blockers per device.</li>
+            <li>Reduced troubleshooting with human‑readable result strings.</li>
+            <li>Improved targeting for remediation or replacement programs.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="lessons" class="section alt">
+    <div class="container">
+      <h2>Challenges &amp; Lessons Learned</h2>
+
+      <ul>
+        <li><strong>Secure Boot checks:</strong> UEFI/permissions can cause exceptions; script returns <em>Undetermined</em> instead of failing the run.</li>
+        <li><strong>TPM versioning:</strong> Not all platforms expose spec cleanly; handled with explicit logs and reasoning.</li>
+        <li><strong>CPU family nuances:</strong> i7‑7820HQ exception limited to approved models to mirror Microsoft’s allowance.</li>
+        <li><strong>RMM field limits:</strong> Character limits and dropdown mapping must be respected for stable writes.</li>
+      </ul>
+
+      <h3>Security &amp; Compliance Considerations</h3>
+      <ul>
+        <li>Run with least privileges possible; some checks may need admin context.</li>
+        <li>Audit RMM field writes and restrict who can trigger bulk updates.</li>
+        <li>Document exception paths (e.g., 7820HQ) to avoid policy drift.</li>
+      </ul>
+    </div>
+  </section>
+
+  
+  <section id="next-steps" class="section">
+    <div class="container">
+      <h2>Next Steps &amp; Enhancements</h2>
+
+      <ul>
+        <li>Add optional <strong>JSON telemetry</strong> output for SIEM ingestion.</li>
+        <li>Parameterize approved models/SKUs for the 7820HQ exception.</li>
+        <li>Pair with <strong>automated remediations</strong> (e.g., enable TPM/UEFI where policy allows).</li>
+        <li>Create an <strong>MDM‑friendly wrapper</strong> for large‑scale, ringed execution.</li>
+      </ul>
+    </div>
+  </section>
+
+  
+  <section id="resources" class="section alt">
+    <div class="container">
+      <h2>Resources &amp; Links</h2>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="full-list-automation-scripting.html">Automation + Scripting Overview</a>
+          <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+          <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">Scripting Repository</a>
+          <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=Win11%20Readiness%20Case%20Study">Email</a>
+          <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+
+<script>
+(() => {
+  const storageKey = 'theme';
+  const docEl = document.documentElement;
+
+  const btn = document.getElementById('theme-button');
+  const label = document.getElementById('theme-button-label');
+  const menu = document.getElementById('theme-menu');
+  const options = menu?.querySelectorAll('.theme-option');
+
+  if (!btn || !menu || !options?.length) return;
+
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  const getSystem = () => (mql.matches ? 'dark' : 'light');
+  const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+  function apply(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      docEl.setAttribute('data-theme', mode);
+    } else {
+      docEl.removeAttribute('data-theme');
+    }
+    const effective = (mode === 'auto') ? getSystem() : mode;
+    docEl.style.colorScheme = effective;
+
+    label.textContent = mode[0].toUpperCase() + mode.slice(1);
+    options.forEach(opt => {
+      const checked = (opt.dataset.value === mode);
+      opt.setAttribute('aria-checked', String(checked));
+    });
+  }
+
+  apply(getMode());
+
+  mql.addEventListener?.('change', () => {
+    if (getMode() === 'auto') apply('auto');
+  });
+
+  function openMenu() {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const current = menu.querySelector('.theme-option[aria-checked="true"]');
+    (current || options[0]).focus();
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden ? openMenu() : closeMenu();
+  });
+
+  function selectValue(value) {
+    localStorage.setItem(storageKey, value);
+    apply(value);
+    closeMenu();
+  }
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => selectValue(opt.dataset.value));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!menu.hidden && e.key === 'Tab') { closeMenu(); }
+  });
+})();
+</script>
+
+
+<script>
+(() => {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/index.html')) ||
+      (candidate.endsWith('/index.html') && path === candidate.replace('/index.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle (only show button on small screens)
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Close when clicking outside (mobile only)
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+
+<script>
+(() => {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('.toc-section').forEach(d => { d.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+
+<script>
+/**
+ * Sidebar TOC Search
+ * - Filters section titles and items; accessible live status and session persistence.
+ */
+(() => {
+  const sidebar = document.getElementById('site-sidebar');
+  if (!sidebar) return;
+
+  const input  = sidebar.querySelector('#toc-search-input');
+  const clear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const highlight = (el, q) => {
+    if (!el) return;
+    const original = el.dataset.labelOriginal || el.textContent;
+    if (!q) { el.textContent = original; return; }
+    const nOriginal = normalize(original);
+    const i = nOriginal.indexOf(q);
+    if (i === -1) { el.textContent = original; return; }
+    const before = original.slice(0, i);
+    const hit    = original.slice(i, i + q.length);
+    const after  = original.slice(i + q.length);
+    el.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+  };
+
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const buildIndex = () => sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const sectionTitle = (summaryLink?.textContent || '').trim();
+    if (summaryLink && !summaryLink.dataset.labelOriginal) {
+      summaryLink.dataset.labelOriginal = sectionTitle;
+    }
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const label = (a?.textContent || '').trim();
+      if (a && !a.dataset.labelOriginal) a.dataset.labelOriginal = label;
+
+      return { li, a, label, labelNorm: normalize(label) };
+    });
+
+    return { sec, summaryLink, sectionTitle, sectionTitleNorm: normalize(sectionTitle), items };
+  });
+
+  const index = buildIndex();
+
+  const updateStatus = (visibleSections, visibleItems, q) => {
+    if (!status) return;
+    if (!q) { status.textContent = ''; return; }
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+  };
+
+  const persist = (q) => { try { sessionStorage.setItem('tocQuery', q || ''); } catch {} };
+  const restore = () => { try { return sessionStorage.getItem('tocQuery') || ''; } catch { return ''; } };
+  const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim();
+    const q = normalize(qRaw);
+
+    // Reset visuals
+    index.forEach(({summaryLink, items}) => {
+      if (summaryLink && summaryLink.dataset.labelOriginal) {
+        summaryLink.textContent = summaryLink.dataset.labelOriginal;
+      }
+      items.forEach(({a}) => {
+        if (a && a.dataset.labelOriginal) a.textContent = a.dataset.labelOriginal;
+      });
+    });
+
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) {
+      updateStatus(sections.length, childLis.length, '');
+      persist('');
+      toggleClear(false);
+      return;
+    }
+
+    let visibleSections = 0;
+    let visibleItems    = 0;
+
+    index.forEach(({sec, summaryLink, sectionTitleNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+
+      if (sectionTitleMatch) {
+        items.forEach(({li, a}) => {
+          showLi(li, true);
+          if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+          visibleItems++;
+        });
+        showSection(sec, true);
+        sec.open = true;
+        visibleSections++;
+        return;
+      }
+
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        if (labelMatch) {
+          showLi(li, true);
+          // lightweight highlight
+          const original = a.dataset.labelOriginal || a.textContent;
+          const i = labelNorm.indexOf(q);
+          if (i > -1) {
+            const before = original.slice(0, i);
+            const hit = original.slice(i, i + q.length);
+            const after = original.slice(i + q.length);
+            a.innerHTML = `${before}<mark class="hit">${hit}</mark>${after}`;
+          }
+          anyChildMatch = true;
+          visibleItems++;
+        } else {
+          showLi(li, false);
+          if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+        }
+      });
+
+      showSection(sec, anyChildMatch);
+      if (anyChildMatch) {
+        sec.open = true;
+        visibleSections++;
+      }
+    });
+
+    updateStatus(visibleSections, visibleItems, qRaw);
+    persist(qRaw);
+    toggleClear(true);
+  };
+
+  // Events
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  clear?.addEventListener('click', () => { input.value = ''; input.focus(); applyFilter(''); });
+
+  // Keyboard: Ctrl/Cmd+K to focus, Esc to clear if focused
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+    if (e.key === 'Escape' && document.activeElement === input) {
+      e.preventDefault();
+      clear?.click();
+    }
+  });
+
+  // Restore session query
+  const last = restore();
+  if (last) {
+    input.value = last;
+    applyFilter(last);
+  } else {
+    toggleClear(false);
+  }
+})();
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs/prism.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-powershell.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/plugins/toolbar/prism-toolbar.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/plugins/line-numbers/prism-line-numbers.min.js" defer></script>
+
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0  0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

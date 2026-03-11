@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Automation + Scripting | Isaac Cooper</title>
+
+  <meta name="description" content="Portfolio of Isaac Cooper, Endpoint Engineer specializing in Intune, PowerShell automation, and modern device management." />
+  <meta property="og:title" content="Isaac Cooper | Endpoint Engineer" />
+  <meta property="og:description" content="Endpoint Engineer specializing in Intune, PowerShell automation, and modern device management." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/" />
+
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+
+  <style>
+    
+    .hero {
+      padding-top: 2.25rem;    
+      padding-bottom: 1.5rem;  
+    }
+    .hero .lead {
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-divider {
+      margin: 0 auto 2.25rem;
+      max-width: 1200px; 
+      border-radius: 10px;
+      overflow: clip; 
+      position: relative;
+      isolation: isolate; 
+      border: 1px solid var(--border, rgba(0,0,0,.08));
+      box-shadow:
+        0 0.5px 0 rgba(0,0,0,.04),
+        0 8px 24px rgba(0,0,0,.06);
+      background: var(--surface, transparent);
+    }
+    .hero-divider .banner {
+      display: block;
+      width: 100%;
+      height: 260px;           
+      object-fit: cover;       
+      object-position: center; 
+      filter: saturate(1.02) contrast(1.02);
+    }
+    
+    .hero-divider::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(0,0,0,0.12) 0%,
+          rgba(0,0,0,0.06) 35%,
+          rgba(0,0,0,0.00) 100%
+        );
+      mix-blend-mode: multiply;
+      opacity: 0.65;
+    }
+    
+    :root:not([data-theme="dark"]) .hero-divider {
+      --border: rgba(0,0,0,.08);
+    }
+    [data-theme="dark"] .hero-divider {
+      --border: rgba(255,255,255,.12);
+      box-shadow:
+        0 0.5px 0 rgba(255,255,255,.04),
+        0 12px 28px rgba(0,0,0,.45);
+    }
+
+    .hero-divider figcaption {
+      position: absolute;
+      right: .85rem;
+      bottom: .65rem;
+      padding: .25rem .5rem;
+      border-radius: 6px;
+      font-size: .75rem;
+      line-height: 1.2;
+      background: color-mix(in oklab, Canvas 86%, black 10%);
+      color: color-mix(in oklab, CanvasText 86%, white 10%);
+      border: 1px solid var(--border);
+      opacity: 0; 
+      transition: opacity .2s ease;
+    }
+    .hero-divider:hover figcaption {
+      opacity: .9;
+    }
+
+    .section .container {
+      padding-top: 0.25rem; 
+    }
+
+    .card .toc-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-right: .5rem;
+      opacity: .9;
+    }
+    .card .toc-icon .icon {
+      width: 1.1rem;
+      height: 1.1rem;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+    .card .card-header {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin: 0 0 .5rem 0;
+    }
+    .card .card-header h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      line-height: 1.3;
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+    }
+    .card .actions .btn .btn-icon {
+      display: inline-flex;
+      margin-right: .4rem;
+      vertical-align: text-bottom;
+    }
+    .card .actions .btn .btn-icon .icon {
+      width: 1rem;
+      height: 1rem;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+    .card .card-highlights {
+      list-style: none;
+      padding-left: 0;
+      margin: .75rem 0 0;
+      display: grid;
+      gap: .4rem;
+    }
+    .card .card-highlights li {
+      display: grid;
+      grid-template-columns: 1.25rem 1fr;
+      align-items: start;
+      gap: .5rem;
+    }
+    .card .card-highlights .li-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.1rem;
+      height: 1.1rem;
+      margin-top: .15rem;
+      opacity: .85;
+    }
+    .card .card-highlights .li-icon .icon {
+      width: 1rem;
+      height: 1rem;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    @media (max-width: 560px) {
+      .hero-divider .banner {
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+
+<body class="has-sidebar">
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+      <span>Isaac Cooper</span>
+    </a>
+
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+
+        <li class="theme-control">
+          <button id="theme-button"
+                  class="btn btn-ghost theme-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="theme-menu"
+                  title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+          <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+      </ul>
+    </nav>
+
+  </div>
+</header>
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input id="toc-search-input" type="search" placeholder="Search projects, tags…" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+      
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"></use></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html"><span class="toc-text">Homepage</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="header-portfolio.html#Certifications">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"></use></svg></span>
+              <span class="toc-text">Certifications</span>
+            </a></li>
+            <li><a class="toc-link" href="header-portfolio.html#contact">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"></use></svg></span>
+              <span class="toc-text">Contact</span>
+            </a></li>
+            <li><a class="toc-link" href="header-portfolio.html#about">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"></use></svg></span>
+              <span class="toc-text">About Me</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html"><span class="toc-text">Enterprise Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="enterprise-m365-tenant-migration.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"></use></svg></span>
+              <span class="toc-text">M365 Tenant Migration</span>
+            </a></li>
+            <li><a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"></use></svg></span>
+              <span class="toc-text">Cisco ISE Enforcement</span>
+            </a></li>
+            <li><a class="toc-link" href="enterprise-sharepoint-migration.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"></use></svg></span>
+              <span class="toc-text">SharePoint Migration</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html"><span class="toc-text">Home Lab Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="homelab-truenas-server.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"></use></svg></span>
+              <span class="toc-text">TrueNAS Server</span>
+            </a></li>
+            <li><a class="toc-link" href="homelab-pihole.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"></use></svg></span>
+              <span class="toc-text">Dockerized Pi‑Hole DNS Ad‑Blocker</span>
+            </a></li>
+            <li><a class="toc-link" href="homelab-plex.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"></use></svg></span>
+              <span class="toc-text">Dockerized Plex Media Server</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html"><span class="toc-text">Automation and Scripting Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="scripting-winrar.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span>
+              <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-vmware.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"></use></svg></span>
+              <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"></use></svg></span>
+              <span class="toc-text">Windows 11 Upgrade Preparation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-user-backup.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"></use></svg></span>
+              <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-HWID.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"></use></svg></span>
+              <span class="toc-text">Offline Autopilot HWID Capture</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-intune-device-health.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span>
+              <span class="toc-text">Offboarding Readiness Checker</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-cleanup.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span>
+              <span class="toc-text">Post‑Migration Remediation & Device Cleanup</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-orphan.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"></use></svg></span>
+              <span class="toc-text">Post‑Migration Orphan Remediation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-taskbar.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span>
+              <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-nic-profiles.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"></use></svg></span>
+              <span class="toc-text">Remove NIC Profiles & Enforce Wired 802.1X</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-802.1x.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span>
+              <span class="toc-text">Disable Wired 802.1X at Scale</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-portfolio.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"></use></svg></span>
+              <span class="toc-text">Personal Portfolio</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<main>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Automation and Scripting</h1>
+      <p class="lead">
+        This portfolio showcases a collection of <strong>enterprise‑grade automation</strong> developed to improve
+        <strong>reliability</strong>, <strong>security</strong>, and <strong>operational efficiency</strong> across modern
+        Windows environments. The solutions span <strong>silent software lifecycle management</strong>,
+        <strong>endpoint hardening</strong>, <strong>post‑migration repair</strong>, <strong>identity and enrollment remediation</strong>,
+        <strong>data‑protection workflows</strong>, and <strong>802.1X networking stabilization</strong>. Each implementation emphasizes
+        <strong>durability</strong>, <strong>repeatability</strong>, and <strong>safety</strong>—leveraging <strong>PowerShell</strong>,
+        <strong>structured logging</strong>, <strong>auditability</strong>, and <strong>rigorous validation patterns</strong>.
+        These projects reflect a <strong>senior‑level approach</strong> to device engineering focused on <strong>reducing operational overhead</strong>,
+        <strong>standardizing configuration at scale</strong>, and <strong>delivering predictable outcomes</strong> across diverse enterprise environments.
+      </p>
+    </div>
+  </section>
+
+  <figure class="hero-divider" aria-labelledby="hero-divider-desc">
+    
+    <img
+      class="banner"
+      src="assets/img/hero-divider-tech.jpg"
+      alt="Abstract technology banner with subtle circuitry and datacenter tones"
+      width="1920"
+      height="360"
+      decoding="async"
+      loading="eager"
+      fetchpriority="high"
+    />
+    
+    <figcaption id="hero-divider-desc">Automation & Scripting · Enterprise tooling</figcaption>
+  </figure>
+
+  <section class="section">
+    <div class="container">
+      <h2>All Projects</h2>
+
+      <div class="grid cards">
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-package"></use></svg>
+            </span>
+            <h3>Update WinRAR to v7.13+</h3>
+          </div>
+          <p>
+            PowerShell‑driven remediation that <strong>silently updates WinRAR to v7.13+</strong>, optionally <strong>enforces an Exchange Online transport rule</strong> for external <code>.rar</code> attachments, and performs an <strong>IOC sweep</strong> for suspicious <code>.lnk</code> and executables in <code>Startup</code>/<code>TEMP</code>/<code>LOCALAPPDATA</code> with optional quarantine—instrumented with <strong>transcript logging</strong> for auditability.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span><span>Silent installer orchestration with resilient update flow</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"></use></svg></span><span>Optional Exchange Online transport rule for external <code>.rar</code></span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span><span>IOC sweep + optional quarantine for <code>.lnk</code> / suspicious executables</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Silent Installer Orchestration</span><span>Ninja RMM</span><span>Endpoint Hardening</span><span>Intune</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-winrar.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Update-WinRAR-to-v7.13-" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-chip"></use></svg>
+            </span>
+            <h3>VMware Workstation v17.6.3+ Silent Update</h3>
+          </div>
+          <p>
+            PowerShell remediation to <strong>silently upgrade VMware Workstation to v17.6.3+</strong> using a resilient download with retry logic, <strong>file-size sanity checks</strong>, optional <strong>SHA‑256 logging</strong>, and explicit <strong>exit code handling</strong>—built for unattended deployment at scale.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"></use></svg></span><span>Resilient download with retries for reliability at scale</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span><span>File integrity checks (size + optional SHA‑256)</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"></use></svg></span><span>Explicit exit code handling for unattended deployments</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>File Integrity (Size & SHA‑256)</span><span>Logging & Audit</span><span>Silent Installer Orchestration</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-vmware.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/VMware-Workstation-v17.6.3-Silent-Update" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-arrow-up"></use></svg>
+            </span>
+            <h3>Windows 11 Upgrade Preparation</h3>
+          </div>
+          <p>
+            PowerShell automation that creates a <strong>temporary local administrator</strong> for supervised upgrade sessions, <strong>installs the PC Health Check</strong> tool silently, and <strong>stages the Windows 11 Installation Assistant</strong> on the new account’s desktop—streamlining upgrade readiness and reducing hands‑on prep time.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"></use></svg></span><span>Temporary local admin creation for supervised upgrade sessions</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span><span>Silent install of PC Health Check for readiness validation</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"></use></svg></span><span>Stages Windows 11 Installation Assistant on desktop</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Intune / Rings</span><span>W11 Readiness</span><span>Local Admin (Temporary)</span><span>PC Health Check (MSI)</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-w11-upgrade-compatibility.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Windows-11-Upgrade-Preparation" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-folder-zip"></use></svg>
+            </span>
+            <h3>User Profile + OneDrive Business Backup ZIP</h3>
+          </div>
+          <p>
+            Enterprise‑ready PowerShell automation that discovers non‑system user profiles, detects OneDrive for Business folders, stages all data using <strong>Robocopy</strong> with optimized switches, and outputs a <strong>single compressed ZIP</strong> backed by a full audit log, per‑profile logs, and structured exit codes.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"></use></svg></span><span>Detects OneDrive for Business and relevant profile data</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span><span>Optimized Robocopy staging with tuned switches</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"></use></svg></span><span>Single compressed ZIP with full audit + per‑profile logs</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Robocopy Optimization</span><span>Data Migration</span><span>Logging & Audit</span><span>OneDrive</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-user-backup.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/User-Profile-OneDrive-Business-Backup-ZIP" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-cpu"></use></svg>
+            </span>
+            <h3>Offline Autopilot HWID Capture</h3>
+          </div>
+          <p>
+            PowerShell automation to collect <strong>Windows Autopilot hardware hashes (HWIDs)</strong> entirely <strong>offline</strong> using a pre-staged script, with <strong>raw + parsed CSV outputs</strong>, comprehensive <strong>logging</strong>, console feedback, and an optional <strong>RMM property update</strong> for downstream device enrollment workflows.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"></use></svg></span><span>Offline capture of Autopilot hardware hashes (HWIDs)</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span><span>Raw + parsed CSV outputs with comprehensive logs</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-external"></use></svg></span><span>Optional RMM property update for downstream workflows</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Wired AutoConfig / 802.1X</span><span>Change Management</span><span>Rollback Planning</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-HWID.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Offline-Autopilot-HWID-Capture" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-heartbeat"></use></svg>
+            </span>
+            <h3>Offboarding Readiness Checker</h3>
+          </div>
+          <p>
+            A PowerShell diagnostic to verify that a Windows device is <strong>fully offboarded</strong> from a previous organization — checking <strong>AD domain</strong>, <strong>Entra/Hybrid join</strong>, <strong>Intune MDM certificates</strong>, <strong>enrollment registry keys</strong>, and <strong>scheduled tasks</strong> — with a clear summary indicating whether the machine appears ready for <strong>clean enrollment</strong> into a new tenant.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"></use></svg></span><span>Validates AD domain, Entra/Hybrid join, and identity state</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span><span>Checks MDM certificates, enrollment registry keys, tasks</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span><span>Clear pass/fail readiness summary for clean re‑enrollment</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>MDM Certificates</span><span>Enrollment Registry</span><span>Offboarding Validation</span><span>Tenant Readiness</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-intune-device-health.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Offboarding-Readiness-Checker" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-broom"></use></svg>
+            </span>
+            <h3>Post-Migration Remediation & Device Cleanup</h3>
+          </div>
+          <p>
+            An end‑to‑end PowerShell remediation that repairs <strong>Windows shell</strong> after migration (Winlogon/Shell, AppX re‑registration, cache cleanup), executes <strong>health repairs</strong> (DISM / SFC), collects <strong>event logs</strong>, and performs <strong>device identity cleanup</strong> (Entra/Domain/WAM/CloudAP), <strong>profile handling</strong> (rename & registry mapping), and <strong>provisioning controls</strong>—culminating in a controlled restart.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span><span>Repairs shell (Winlogon/Shell), re‑registers AppX, clears caches</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span><span>Runs DISM/SFC and collects key event logs for triage</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span><span>Identity + profile cleanup with controlled restart</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Entra/Domain Cleanup</span><span>Provisioning Policy</span><span>Winlogon/Shell Repair</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-migration-cleanup.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Post-Migration-Remediation-Device-Cleanup" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-branch"></use></svg>
+            </span>
+            <h3>Post-Migration Orphan Remediation</h3>
+          </div>
+          <p>
+            A lightweight PowerShell remediation that restores <strong>Taskbar</strong> and <strong>Start Menu</strong> functionality after Intune migrations or profile corruption by resetting shell hosts, clearing caches, and re‑registering critical Start Menu components.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span><span>Restores Taskbar & Start Menu responsiveness</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span><span>Resets shell hosts and clears stale caches</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"></use></svg></span><span>Re‑registers critical Start Menu components</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>AppX Re‑registration</span><span>Provisioning Artifacts Cleanup</span><span>DISM / SFC</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-migration-orphan.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Post-Migration-Orphan-Remediation" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-layout"></use></svg>
+            </span>
+            <h3>Post-Migration Taskbar Remediation</h3>
+          </div>
+          <p>
+            PowerShell remediation to stabilize Windows endpoints post‑migration: fixes <strong>Winlogon Shell</strong>, restarts the shell, clears safe caches, <strong>re‑registers AppX</strong>, collects <strong>System/Application/Shell logs</strong>, runs <strong>DISM</strong> & <strong>SFC</strong>, and cleans up <strong>stale enrollment/identity state</strong>—including <strong>Entra leave</strong> and optional <strong>domain disjoin</strong>.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span><span>Fixes Winlogon Shell and re‑registers AppX packages</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span><span>Collects logs and runs DISM/SFC for system health</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span><span>Cleans up stale enrollment/identity state for a fresh start</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Start Menu Repair</span><span>Taskbar Recovery</span><span>Explorer/Shell Hosts</span><span>Intune Migration</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-migration-taskbar.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Post-Migration-Taskbar-Remediation" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-network-port"></use></svg>
+            </span>
+            <h3>Remove NIC Profiles & Enforce Wired 802.1X</h3>
+          </div>
+          <p>
+            PowerShell remediation to remove stale NIC TCP/IP registry entries, standardize wired LAN profiles, and restore <strong>802.1X (EAP‑TLS)</strong> authentication reliability. Stops <code>dot3svc</code>, cleans corrupt/legacy interface keys, deploys a <strong>policy‑driven LAN profile</strong> via <code>netsh</code>, and restarts services—reducing drift and stabilizing enterprise wired access.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span><span>Removes stale NIC TCP/IP registry artifacts</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span><span>Restores reliable 802.1X (EAP‑TLS) authentication</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"></use></svg></span><span>Deploys standardized LAN profile via <code>netsh</code></span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>NIC</span><span>802.1x Authentication</span><span>Wired AutoConfig (dot3svc)</span><span>NAC (Cisco ISE)</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-nic-profiles.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Remove-NIC-Profiles-Enforce-Wired-802.1X" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-lock"></use></svg>
+            </span>
+            <h3>Disable Wired 802.1X at Scale</h3>
+          </div>
+          <p>
+            Purpose‑built PowerShell automation that <strong>disables 802.1X</strong> on all physical Ethernet adapters by adjusting <code>netsh lan</code> profile parameters (<strong>oneXEnabled</strong>=no, <strong>oneXEnforced</strong>=no). Designed for <strong>controlled rollback</strong>, troubleshooting, or temporary <strong>policy exceptions</strong> during incident response or cutovers.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span><span>Disables 802.1X across Ethernet adapters via <code>netsh lan</code></span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"></use></svg></span><span>Supports controlled rollback and change management</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"></use></svg></span><span>Useful for troubleshooting and exception scenarios</span></li>
+          </ul>
+          <div class="meta">
+            <span>PowerShell</span><span>Wired AutoConfig / 802.1X</span><span>Change Management</span><span>Rollback Planning</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-802.1x.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Disable-Wired-802.1X-at-Scale" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-portfolio"></use></svg>
+            </span>
+            <h3>Personal Portfolio</h3>
+          </div>
+          <p>
+            A complete HTML + CSS responsive portfolio website used to centralize projects, highlight technical abilities, and showcase enterprise experience.
+          </p>
+          <ul class="card-highlights">
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span><span>Responsive HTML + CSS with clean structure</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"></use></svg></span><span>Centralized hub for projects and case studies</span></li>
+            <li><span class="li-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"></use></svg></span><span>Highlights enterprise experience and outcomes</span></li>
+          </ul>
+          <div class="meta">
+            <span>HTML</span><span>CSS</span><span>File Structure</span><span>File Management</span><span>Web Development</span>
+          </div>
+          <div class="actions">
+            <a class="btn btn-primary" href="scripting-portfolio.html">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              Case Study
+            </a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1/Professional-Portfolio" target="_blank" rel="noopener">
+              <span class="btn-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-external"></use></svg></span>
+              Repository →
+            </a>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+  (() => {
+    const storageKey = 'theme';
+    const docEl = document.documentElement;
+
+    const btn = document.getElementById('theme-button');
+    const label = document.getElementById('theme-button-label');
+    const menu = document.getElementById('theme-menu');
+    const options = menu?.querySelectorAll('.theme-option');
+
+    if (!btn || !menu || !options?.length) return;
+
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    const getSystem = () => (mql.matches ? 'dark' : 'light');
+    const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+    function apply(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        docEl.setAttribute('data-theme', mode);
+      } else {
+        docEl.removeAttribute('data-theme');
+      }
+      const effective = (mode === 'auto') ? getSystem() : mode;
+      docEl.style.colorScheme = effective;
+
+      label.textContent = mode[0].toUpperCase() + mode.slice(1);
+      options.forEach(opt => {
+        const checked = (opt.dataset.value === mode);
+        opt.setAttribute('aria-checked', String(checked));
+      });
+    }
+
+    apply(getMode());
+
+    mql.addEventListener?.('change', () => {
+      if (getMode() === 'auto') apply('auto');
+    });
+
+    function openMenu() {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      const current = menu.querySelector('.theme-option[aria-checked="true"]');
+      (current || options[0]).focus();
+    }
+
+    function closeMenu() {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.hidden ? openMenu() : closeMenu();
+    });
+
+    function selectValue(value) {
+      localStorage.setItem(storageKey, value);
+      apply(value);
+      closeMenu();
+    }
+
+    options.forEach(opt => {
+      opt.addEventListener('click', () => selectValue(opt.dataset.value));
+    });
+
+    menu.addEventListener('keydown', (e) => {
+      const items = Array.from(options);
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && idx > -1) {
+        e.preventDefault();
+        const next = e.key === 'ArrowDown'
+          ? (idx + 1) % items.length
+          : (idx - 1 + items.length) % items.length;
+        items[next].focus();
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const val = document.activeElement?.dataset?.value;
+        if (val) selectValue(val);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+        closeMenu();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!menu.hidden && e.key === 'Tab') closeMenu();
+    });
+  })();
+</script>
+
+<script>
+(() => {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/header-portfolio.html')) ||
+      (candidate.endsWith('/header-portfolio.html') && path === candidate.replace('/header-portfolio.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+<script>
+(() => {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('#site-sidebar details.toc-section').forEach(sec => { sec.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const sidebar = document.getElementById('site-sidebar'); if (!sidebar) return;
+  const input  = sidebar.querySelector('#toc-search-input');
+  const clear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&','<':'<','>':'>','"':'"'}[c]));
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const index = sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const summaryTextEl = summaryLink?.querySelector('.toc-text') || summaryLink;
+    theSectionTitle = (summaryTextEl?.textContent || '').trim();
+    if (summaryTextEl && !summaryTextEl.dataset.labelOriginal) summaryTextEl.dataset.labelOriginal = theSectionTitle;
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const labelEl = a?.querySelector('.toc-text') || a;
+      const label = (labelEl?.textContent || '').trim();
+      if (labelEl && !labelEl.dataset.labelOriginal) labelEl.dataset.labelOriginal = label;
+      return { li, a, labelEl, label, labelNorm: normalize(label) };
+    });
+
+    return { sec, summaryTextEl, sectionTitleNorm: normalize(theSectionTitle), items };
+  });
+
+  const updateStatus = (visibleSections, visibleItems, q) => {
+    if (!status) return; if (!q) { status.textContent = ''; return; }
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+  };
+  const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim(); const q = normalize(qRaw);
+
+    // Reset labels
+    index.forEach(({summaryTextEl, items}) => {
+      if (summaryTextEl && summaryTextEl.dataset.labelOriginal) summaryTextEl.textContent = summaryTextEl.dataset.labelOriginal;
+      items.forEach(({labelEl}) => { if (labelEl && labelEl.dataset.labelOriginal) labelEl.textContent = labelEl.dataset.labelOriginal; });
+    });
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) { updateStatus(sections.length, childLis.length, ''); sessionStorage.setItem('tocQuery',''); toggleClear(false); return; }
+
+    let visibleSections = 0, visibleItems = 0;
+    index.forEach(({sec, summaryTextEl, sectionTitleNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+      if (sectionTitleMatch) {
+        items.forEach(({li, labelEl}) => { showLi(li, true); if (labelEl) labelEl.textContent = labelEl.dataset.labelOriginal || labelEl.textContent; visibleItems++; });
+        showSection(sec, true); sec.open = true; visibleSections++; return;
+      }
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelEl, labelNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        if (labelMatch) {
+          showLi(li, true);
+          const original = labelEl?.dataset.labelOriginal || labelEl?.textContent || '';
+          const i = labelNorm.indexOf(q);
+          if (labelEl && i > -1) {
+            const before = original.slice(0, i);
+            const hit = original.slice(i, i + q.length);
+            const after = original.slice(i + q.length);
+            labelEl.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+          }
+          anyChildMatch = true; visibleItems++;
+        } else {
+          showLi(li, false);
+          if (labelEl) labelEl.textContent = labelEl.dataset.labelOriginal || labelEl.textContent;
+        }
+      });
+      showSection(sec, anyChildMatch); if (anyChildMatch) { sec.open = true; visibleSections++; }
+    });
+
+    updateStatus(
+      Array.from(document.querySelectorAll('.toc-section:not([hidden])')).length,
+      Array.from(document.querySelectorAll('.toc-group > li:not([hidden])')).length,
+      qRaw
+    );
+    sessionStorage.setItem('tocQuery', qRaw); toggleClear(true);
+  };
+
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  clear?.addEventListener('click', () => { input.value=''; input.focus(); applyFilter(''); });
+
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) { e.preventDefault(); input.focus(); input.select(); }
+    if (e.key === 'Escape' && document.activeElement === input) { e.preventDefault(); clear?.click(); }
+  });
+
+  const last = (sessionStorage.getItem('tocQuery') || ''); if (last) { input.value = last; applyFilter(last); } else { toggleClear(false); }
+})();
+</script>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0 0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

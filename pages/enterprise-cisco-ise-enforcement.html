@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case Study · Cisco ISE Enforcement · Isaac Cooper</title>
+  <meta name="description" content="Case study detailing Cisco ISE enforcement led by Isaac Cooper, implementing 802.1X compliance across all enterprise switch ports to strengthen security posture and standardize network authentication policies." />
+
+  <meta property="og:title" content="Case Study · Cisco ISE Enforcement · Isaac Cooper" />
+  <meta property="og:description" content="Implementation, architecture, results, and lessons learned from Cisco ISE 802.1X enforcement across enterprise locations." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/projects/Enterprise_Projects/cisco-ise-enforcement.html" />
+  <meta property="og:image" content="https://isaacjcooper1.github.io/assets/img/logo.png" />
+
+  <!-- Prism base theme -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css" />
+  <!-- Site CSS -->
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+  <!-- PowerShell code theme -->
+  <link rel="stylesheet" href="assets/css/code-powershell.css" />
+</head>
+<body class="has-sidebar">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="header-portfolio.html">
+        <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+        <span>Isaac Cooper</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav">
+          <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+          <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+          <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+          <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+          <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+          <li class="theme-control">
+            <button id="theme-button" class="btn btn-ghost theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" title="Color theme">
+              <span class="theme-button-icon" aria-hidden="true">🌗</span>
+              <span id="theme-button-label" class="theme-button-label">Auto</span>
+              <span class="theme-button-caret" aria-hidden="true">▾</span>
+            </button>
+            <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+              <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+              <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+              <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+            </ul>
+          </li>
+
+          <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+
+          <li>
+            <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button" aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+              ☰ Navigation
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+    <div class="sidebar-top" role="region" aria-label="Sidebar header">
+      <a class="brand sidebar-brand" href="header-portfolio.html">
+        <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+        <span class="sidebar-brand-text">Isaac Cooper</span>
+      </a>
+
+      <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+        <label class="sr-only" for="toc-search-input">Search navigation</label>
+        <input id="toc-search-input" type="search" placeholder="Search projects, tags…" autocomplete="off" spellcheck="false" enterkeyhint="search" />
+        <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </form>
+
+      <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="sidebar-scroll">
+      <ul class="toc-tree">
+        <li>
+          <details class="toc-section" open>
+            <summary>
+              <span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"></use></svg></span>
+              <a class="toc-link section-link" href="header-portfolio.html"><span class="toc-text">Homepage</span></a>
+            </summary>
+            <ul class="toc-group">
+              <li><a class="toc-link" href="header-portfolio.html#Certifications"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-award"></use></svg></span><span class="toc-text">Certifications</span></a></li>
+              <li><a class="toc-link" href="header-portfolio.html#contact"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-mail"></use></svg></span><span class="toc-text">Contact</span></a></li>
+              <li><a class="toc-link" href="header-portfolio.html#about"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-user"></use></svg></span><span class="toc-text">About Me</span></a></li>
+            </ul>
+          </details>
+        </li>
+
+        <li>
+          <details class="toc-section" open>
+            <summary>
+              <span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-briefcase"></use></svg></span>
+              <a class="toc-link section-link" href="full-list-enterprise-projects.html"><span class="toc-text">Enterprise Projects</span></a>
+            </summary>
+            <ul class="toc-group">
+              <li><a class="toc-link" href="enterprise-m365-tenant-migration.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-merge"></use></svg></span><span class="toc-text">M365 Tenant Migration</span></a></li>
+              <li><a class="toc-link" aria-current="page" href="enterprise-cisco-ise-enforcement.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-shield"></use></svg></span><span class="toc-text">Cisco ISE Enforcement</span></a></li>
+              <li><a class="toc-link" href="enterprise-sharepoint-migration.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-cloud-up"></use></svg></span><span class="toc-text">SharePoint Migration</span></a></li>
+            </ul>
+          </details>
+        </li>
+
+        <li>
+          <details class="toc-section" open>
+            <summary>
+              <span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-lab"></use></svg></span>
+              <a class="toc-link section-link" href="full-list-home-lab.html"><span class="toc-text">Home Lab Projects</span></a>
+            </summary>
+            <ul class="toc-group">
+              <li><a class="toc-link" href="homelab-truenas-server.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-server"></use></svg></span><span class="toc-text">TrueNAS Server</span></a></li>
+              <li><a class="toc-link" href="homelab-pihole.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-globe"></use></svg></span><span class="toc-text">Dockerized Pi‑Hole DNS Ad‑Blocker</span></a></li>
+              <li><a class="toc-link" href="homelab-plex.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-play"></use></svg></span><span class="toc-text">Dockerized Plex Media Server</span></a></li>
+            </ul>
+          </details>
+        </li>
+
+        <li>
+          <details class="toc-section" open>
+            <summary>
+              <span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-code"></use></svg></span>
+              <a class="toc-link section-link" href="full-list-automation-scripting.html"><span class="toc-text">Automation and Scripting Projects</span></a>
+            </summary>
+            <ul class="toc-group">
+              <li><a class="toc-link" href="scripting-winrar.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-package"></use></svg></span><span class="toc-text">WinRAR v7.13+ Silent Update</span></a></li>
+              <li><a class="toc-link" href="scripting-vmware.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-chip"></use></svg></span><span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span></a></li>
+              <li><a class="toc-link" href="scripting-w11-upgrade-temp-admin.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-arrow-up"></use></svg></span><span class="toc-text">Windows 11 Upgrade Preparation</span></a></li>
+              <li><a class="toc-link" href="scripting-user-backup.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-folder-zip"></use></svg></span><span class="toc-text">User Profile + OneDrive Backup ZIP</span></a></li>
+              <li><a class="toc-link" href="scripting-HWID.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-cpu"></use></svg></span><span class="toc-text">Offline Autopilot HWID Capture</span></a></li>
+              <li><a class="toc-link" href="scripting-intune-device-health.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-heartbeat"></use></svg></span><span class="toc-text">Offboarding Readiness Checker</span></a></li>
+              <li><a class="toc-link" href="scripting-migration-cleanup.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-broom"></use></svg></span><span class="toc-text">Post‑Migration Remediation & Device Cleanup</span></a></li>
+              <li><a class="toc-link" href="scripting-migration-orphan.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-branch"></use></svg></span><span class="toc-text">Post‑Migration Orphan Remediation</span></a></li>
+              <li><a class="toc-link" href="scripting-migration-taskbar.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-layout"></use></svg></span><span class="toc-text">Post‑Migration Taskbar Remediation</span></a></li>
+              <li><a class="toc-link" href="scripting-nic-profiles.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-network-port"></use></svg></span><span class="toc-text">Remove NIC Profiles & Enforce Wired 802.1X</span></a></li>
+              <li><a class="toc-link" href="scripting-802.1x.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-lock"></use></svg></span><span class="toc-text">Disable Wired 802.1X at Scale</span></a></li>
+              <li><a class="toc-link" href="scripting-portfolio.html"><span class="toc-icon" aria-hidden="true"><svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-portfolio"></use></svg></span><span class="toc-text">Personal Portfolio</span></a></li>
+            </ul>
+          </details>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <h1>Cisco ISE Enforcement — Case Study</h1>
+        <p class="lead">
+          Led the enterprise-wide deployment of <strong>Cisco ISE–driven 802.1X enforcement</strong> across all wired network infrastructure, establishing a unified authentication framework that leverages <strong>certificate‑based identity</strong>, device posture validation, and standardized switchport templates. This initiative transformed previously open or inconsistent port configurations into fully authenticated access points, strengthened the organization’s <strong>Zero Trust</strong> foundation, reduced unauthorized device exposure, and delivered a consistent, policy‑driven wired access experience across every site and distribution tier.
+        </p>
+
+        <div class="pill-list" role="list" aria-label="Tech stack & tags">
+          <li>Cisco ISE</li>
+          <li>802.1X</li>
+          <li>Network Access Control (NAC)</li>
+          <li>RADIUS</li>
+          <li>Wired Authentication</li>
+          <li>Cisco Catalyst Switching</li>
+          <li>Certificate‑based Auth</li>
+          <li>Zero Trust Foundation</li>
+        </div>
+
+        <div class="cta-group">
+          <div class="cta">
+            <a class="btn btn-primary" href="#overview">Overview</a>
+            <a class="btn btn-primary" href="#architecture">Architecture</a>
+            <a class="btn btn-primary" href="#implementation">Implementation</a>
+            <a class="btn btn-primary" href="#automationScript">Automation Scripts</a>
+            <a class="btn btn-primary" href="#results">Results</a>
+            <a class="btn btn-primary" href="#lessons">Lessons</a>
+            <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+            <a class="btn btn-primary" href="#resources">Resources</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="overview" class="section">
+      <div class="container narrow">
+        <h2>Overview</h2>
+        <p>
+          This initiative standardized wired network authentication across the organization by enabling
+          <strong>802.1X enforcement on every switch port</strong> using Cisco ISE as the central policy engine.
+          The project modernized the enterprise NAC posture, reduced unauthorized access risk, and ensured
+          all connected devices adhered to corporate identity and compliance requirements.
+        </p>
+
+        <div class="grid two">
+          <div>
+            <h3>Objectives &amp; Success Criteria</h3>
+            <ul>
+              <li>Achieve 100% 802.1X enforcement on wired network access.</li>
+              <li>Ensure all switch ports move from “open” or “monitor mode” to full ISE authorization.</li>
+              <li>Standardize authentication using certificates, machine identity, and user role policies.</li>
+              <li>Reduce unauthorized device access and strengthen Zero Trust alignment.</li>
+              <li>Roll out enforcement with minimal user impact or authentication disruptions.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3>Environment &amp; Dependencies</h3>
+            <ul class="pill-list">
+              <li>Cisco ISE (Policy Service Nodes)</li>
+              <li>Cisco Catalyst Switches</li>
+              <li>RADIUS / TACACS+</li>
+              <li>Active Directory / Entra ID</li>
+              <li>Intune Compliance Policies</li>
+              <li>SecureW2 / SCEP / Certificate Services</li>
+              <li>Network Core &amp; Distribution Layers</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div>
+            <h3>Timeline (Representative)</h3>
+            <ul>
+              <li>Discovery — Switch audits, port inventory, NAC capability review.</li>
+              <li>Lab Validation — Test authorization profiles, fallback states, and exception handling.</li>
+              <li>Pilot Enforcement — Select departments and VLANs placed into 802.1X enforce mode.</li>
+              <li>Full Deployment — Site‑by‑site and closet‑by‑closet enforcement rollout.</li>
+              <li>Stabilization — Monitor auth logs, remediate failures, tighten policy.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3>Stakeholders &amp; Roles</h3>
+            <ul>
+              <li>Project Lead — Isaac Cooper (Endpoint &amp; Access Control Enforcement)</li>
+              <li>Network Engineering (switch configuration, RADIUS routing)</li>
+              <li>Security Operations (conditional access strategy, policy hardening)</li>
+              <li>Systems / Identity (AD/Entra integration, certificates)</li>
+              <li>Department Managers (pilot participation, user impact validation)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="section alt">
+      <div class="container">
+        <h2>Architecture &amp; Flow</h2>
+        <p>
+          High‑level flow: switch inventory → identify auth gaps → develop ISE authorization policies
+          → configure switchport templates → pilot enforcement → site‑wide rollout → stabilization.
+          Key trust boundaries included identity validation, certificate health, fallback VLANs, and device compliance posture.
+        </p>
+
+        <style>
+          .diagram { color: var(--text); }
+          [data-theme="dark"] .diagram { color: var(--text); }
+          @media (prefers-color-scheme: dark) {
+            :root:not([data-theme]) .diagram { color: var(--text); }
+          }
+          .diagram .box { fill: #dce6f2; stroke: currentColor; vector-effect: non-scaling-stroke; }
+          [data-theme="dark"] .diagram .box { fill: #1f2937; stroke: currentColor; }
+          .diagram .arrow { stroke: currentColor; stroke-width: 3; marker-end: url(#arrowhead); vector-effect: non-scaling-stroke; }
+          .diagram .label, .diagram .caption { fill: currentColor; }
+        </style>
+
+        <article class="card" style="padding:1.5rem;">
+          <div class="diagram" style="width:100%; overflow:auto;">
+            <svg viewBox="0 0 2000 260" style="max-width:100%; height:auto;" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+                  <polygon points="0 0, 10 5, 0 10" fill="currentColor"></polygon>
+                </marker>
+              </defs>
+              <style>
+                .box { stroke-width:2; rx:10; ry:10; }
+                .label { font-family: Segoe UI, Arial; font-size:22px; text-anchor:middle; dominant-baseline:middle; }
+                .caption { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; }
+              </style>
+
+              <rect class="box" x="40" y="60" width="220" height="120"></rect>
+              <text class="label" x="150" y="120">Switch Inventory</text>
+              <line class="arrow" x1="260" y1="120" x2="310" y2="120"></line>
+
+              <rect class="box" x="310" y="60" width="260" height="120"></rect>
+              <text class="label" x="440" y="120">Policy Development</text>
+              <line class="arrow" x1="570" y1="120" x2="620" y2="120"></line>
+
+              <rect class="box" x="620" y="60" width="260" height="120"></rect>
+              <text class="label" x="750" y="120">Switchport Templates</text>
+              <line class="arrow" x1="880" y1="120" x2="930" y2="120"></line>
+
+              <rect class="box" x="930" y="60" width="240" height="120"></rect>
+              <text class="label" x="1050" y="120">Pilot Enforcement</text>
+              <line class="arrow" x1="1170" y1="120" x2="1220" y2="120"></line>
+
+              <rect class="box" x="1220" y="60" width="240" height="120"></rect>
+              <text class="label" x="1340" y="120">Site Rollouts</text>
+              <line class="arrow" x1="1460" y1="120" x2="1510" y2="120"></line>
+
+              <rect class="box" x="1510" y="60" width="240" height="120"></rect>
+              <text class="label" x="1630" y="120">Stabilization</text>
+
+              <text class="caption" x="1000" y="220">Trust Boundaries: Identity Validation • Certificates • Fallback VLANs • Device Compliance</text>
+            </svg>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="implementation" class="section">
+      <div class="container">
+        <h2>Implementation Details</h2>
+        <ol class="step-list">
+          <li>
+            <strong>Discovery &amp; Planning</strong>
+            <ul>
+              <li>Audited every switch and port to determine current authentication state.</li>
+              <li>Identified ports in open/monitor mode and mapped endpoint types.</li>
+              <li>Documented legacy exceptions, non‑802.1X devices, and fallback paths.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>ISE Policy Development</strong>
+            <ul>
+              <li>Created authorization profiles for corporate devices, printers, VoIP, and guests.</li>
+              <li>Defined identity sources including AD, certificates, and compliance state.</li>
+              <li>Built exception policies for unmanaged or non‑auth devices.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Switchport Template Standardization</strong>
+            <ul>
+              <li>Developed a universal switchport 802.1X template via CLI automation.</li>
+              <li>Integrated fallback VLANs, re-auth timers, MAB conditions, and ISE RADIUS configs.</li>
+              <li>Removed legacy configuration drift across closets and sites.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Pilot Enforcement</strong>
+            <ul>
+              <li>Enabled enforcement in controlled pilot groups (IT, security, select departments).</li>
+              <li>Monitored ISE live logs and syslogs for authentication failures.</li>
+              <li>Adjusted policies for accuracy and minimized disruption before full deployment.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Enterprise Rollout</strong>
+            <ul>
+              <li>Rolled out enforcement site‑by‑site following a standardized change management process.</li>
+              <li>Converted every switchport from monitor/open state to full authentication mode.</li>
+              <li>Coordinated with local teams to validate device connectivity post‑migration.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Stabilization &amp; Optimization</strong>
+            <ul>
+              <li>Monitored logs for misconfigured endpoints and certificate issues.</li>
+              <li>Updated exception lists, refined policies, and remediated rogue devices.</li>
+              <li>Validated fallback behavior and ensured long‑term reliability.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="automationScript" class="section alt">
+      <div class="container">
+        <h2>CLI Scripts</h2>
+        <div class="grid two">
+          <article class="card">
+            <h3>CLI - Configuration</h3>
+            <pre><code class="language-powershell">! Enable AAA
+aaa new-model
+! Use ISE for 802.1X/MAB authorization and accounting
+aaa authentication dot1x default group radius
+aaa authorization network default group radius
+aaa accounting update periodic 15
+aaa accounting dot1x default start-stop group radius
+! Define your ISE RADIUS servers (IOS-XE style)
+radius server ISE-PSN1
+ address ipv4 10.10.10.11 auth-port 1812 acct-port 1813
+ key 0 YOUR-SHARED-SECRET
+ radius-server vsa send accounting
+ radius-server vsa send authentication
+radius server ISE-PSN2
+ address ipv4 10.10.10.12 auth-port 1812 acct-port 1813
+ key 0 YOUR-SHARED-SECRET
+! Group them
+aaa group server radius ISE-GROUP
+ server name ISE-PSN1
+ server name ISE-PSN2
+! Make the default RADIUS group ISE
+radius server ISE-PSN1
+! Use mgmt SVI to source RADIUS
+ip radius source-interface Vlan10
+aaa server radius dynamic-author
+ client 10.10.10.11 server-key YOUR-SHARED-SECRET
+ client 10.10.10.12 server-key YOUR-SHARED-SECRET
+ auth-type any
+ ignore session-key</code></pre>
+          </article>
+
+          <article class="card">
+            <h3>CLI - Enforcement</h3>
+            <pre><code class="language-powershell">macro name DOT1X-CLOSED
+ switchport mode access
+ switchport voice vlan 20
+ authentication control-direction in
+ authentication periodic
+ authentication timer reauthenticate 10800
+ authentication timer inactivity 1200
+ authentication order mab dot1x
+ authentication priority dot1x mab
+ authentication port-control auto
+ mab
+ dot1x pae authenticator
+ ip device tracking
+ spanning-tree portfast
+ spanning-tree bpduguard enable</code></pre>
+          </article>
+
+          <article class="card">
+            <h3>CLI - Rollback if needed</h3>
+            <pre><code class="language-powershell">interface range Gi1/0/1 - 48
+ authentication port-control force-unauthorized
+ no ip access-group PRE-AUTH in
+ no authentication violation restrict
+ default interface range Gi1/0/1 - 48</code></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="section">
+      <div class="container">
+        <h2>Results &amp; Metrics</h2>
+        <div class="grid cards">
+          <article class="card">
+            <h3>Outcomes</h3>
+            <ul>
+              <li>100% enforcement of 802.1X across all enterprise switchports.</li>
+              <li>Significantly reduced unauthorized device access.</li>
+              <li>Consistent authentication and authorization experience across locations.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Validation</h3>
+            <ul>
+              <li>Authentication success rates improved steadily across rollout waves.</li>
+              <li>All corporate endpoints successfully validated via certificates or identity providers.</li>
+              <li>Fallback VLANs performed as expected for non‑auth devices.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Business Impact</h3>
+            <ul>
+              <li>Improved Zero Trust posture with device identity at network entry.</li>
+              <li>Reduced operational risk from unmanaged or rogue endpoints.</li>
+              <li>Stronger compliance with internal security and regulatory requirements.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="lessons" class="section alt">
+      <div class="container">
+        <h2>Challenges &amp; Lessons Learned</h2>
+        <ul>
+          <li><strong>Legacy/non‑auth devices:</strong> Required thoughtful exception handling and fallback options.</li>
+          <li><strong>Certificate health:</strong> Expired or missing certificates were a common cause of early auth failures.</li>
+          <li><strong>Switchport drift:</strong> Standardization reduced inconsistencies that broke authentication.</li>
+          <li><strong>Change management:</strong> Communication prevented user disruption during enforcement waves.</li>
+        </ul>
+
+        <h3>Security &amp; Compliance Considerations</h3>
+        <ul>
+          <li>Ensure certificate issuance and renewal processes are reliable long‑term.</li>
+          <li>Monitor ISE logs regularly for rogue or misconfigured endpoints.</li>
+          <li>Align enforcement with enterprise Zero Trust roadmaps and access governance.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="next-steps" class="section">
+      <div class="container">
+        <h2>Next Steps &amp; Enhancements</h2>
+        <ul>
+          <li>Implement dynamic profiling to classify devices more accurately.</li>
+          <li>Expand posture assessments to unmanaged/BYOD endpoints.</li>
+          <li>Integrate ISE events with SIEM for real‑time threat correlation.</li>
+          <li>Begin planning for ISE pxGrid or SGT‑based micro‑segmentation.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="resources" class="section alt">
+      <div class="container">
+        <h2>Resources &amp; Links</h2>
+        <div class="cta-group">
+          <div class="cta">
+            <a class="btn btn-primary" href="full-list-enterprise-projects.html">Enterprise Projects Overview</a>
+            <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=Cisco%20ISE%20Case%20Study">Email</a>
+            <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 Isaac Cooper. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+  /* Required: theme switcher */
+  (() => {
+    const storageKey = 'theme';
+    const docEl = document.documentElement;
+    const btn = document.getElementById('theme-button');
+    const label = document.getElementById('theme-button-label');
+    const menu = document.getElementById('theme-menu');
+    const options = menu?.querySelectorAll('.theme-option');
+    if (!btn || !menu || !options?.length) return;
+
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    const getSystem = () => (mql.matches ? 'dark' : 'light');
+    const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+    function apply(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        docEl.setAttribute('data-theme', mode);
+      } else {
+        docEl.removeAttribute('data-theme');
+      }
+      const effective = (mode === 'auto') ? getSystem() : mode;
+      docEl.style.colorScheme = effective;
+      label.textContent = mode[0].toUpperCase() + mode.slice(1);
+      options.forEach(opt => opt.setAttribute('aria-checked', String(opt.dataset.value === mode)));
+    }
+
+    apply(getMode());
+    mql.addEventListener?.('change', () => { if (getMode() === 'auto') apply('auto'); });
+
+    function openMenu() {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      (menu.querySelector('.theme-option[aria-checked="true"]') || options[0]).focus();
+    }
+    function closeMenu() {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      menu.hidden ? openMenu() : closeMenu();
+    });
+
+    options.forEach(opt => {
+      opt.addEventListener('click', () => {
+        localStorage.setItem(storageKey, opt.dataset.value);
+        apply(opt.dataset.value);
+        closeMenu();
+      });
+    });
+
+    document.addEventListener('click', e => {
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) closeMenu();
+    });
+    document.addEventListener('keydown', e => {
+      if (!menu.hidden && e.key === 'Tab') closeMenu();
+    });
+  })();
+  </script>
+
+  <script>
+  /* Required: sidebar active link + mobile toggle */
+  (() => {
+    const path = location.pathname.toLowerCase();
+    const sidebar = document.querySelector('.sidebar');
+    const links = sidebar?.querySelectorAll('a.toc-link') || [];
+    let active;
+
+    links.forEach(a => {
+      const href = a.getAttribute('href');
+      if (!href) return;
+      const url = new URL(href, location.origin);
+      const candidate = url.pathname.toLowerCase();
+      const match =
+        candidate === path ||
+        (path.endsWith('/') && candidate.endsWith('/header-portfolio.html')) ||
+        (candidate.endsWith('/header-portfolio.html') && path === candidate.replace('/header-portfolio.html','/'));
+      if (match && !active) {
+        a.setAttribute('aria-current', 'page');
+        active = a;
+      }
+    });
+
+    if (active) {
+      let el = active.parentElement;
+      while (el) {
+        if (el.tagName === 'DETAILS') el.setAttribute('open','');
+        el = el.parentElement;
+      }
+    }
+
+    const btn = document.getElementById('sidebar-toggle');
+    if (btn && sidebar) {
+      const mql = window.matchMedia('(max-width: 900px)');
+      const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+      handle(); mql.addEventListener?.('change', handle);
+
+      btn.addEventListener('click', () => {
+        const open = sidebar.classList.toggle('is-open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (window.matchMedia('(max-width: 900px)').matches) {
+          if (!sidebar.contains(e.target) && e.target !== btn) {
+            sidebar.classList.remove('is-open');
+            btn.setAttribute('aria-expanded', 'false');
+          }
+        }
+      });
+    }
+  })();
+  </script>
+
+  <script>
+  /* Required: keep sections open + double-click summary navigates */
+  (() => {
+    document.querySelectorAll('.toc-section').forEach(d => { d.open = true; });
+    document.querySelectorAll('.toc-section > summary').forEach(summary => {
+      summary.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const link = summary.querySelector('.section-link');
+        if (link && link.getAttribute('href')) {
+          const details = summary.parentElement;
+          if (details && details.tagName === 'DETAILS') details.open = true;
+          window.location.href = link.getAttribute('href');
+        }
+      }, { passive: false });
+    });
+  })();
+  </script>
+
+  <script>
+  /* Required: sidebar TOC search */
+  (() => {
+    const sidebar = document.getElementById('site-sidebar');
+    if (!sidebar) return;
+
+    const input   = sidebar.querySelector('#toc-search-input');
+    const clear   = sidebar.querySelector('.toc-search-clear');
+    const status  = sidebar.querySelector('#toc-search-status');
+    const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+    const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+    if (!input || !sections.length) return;
+
+    const normalize = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const showLi = (li, show = true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+    const showSection = (sec, show = true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+    const index = sections.map(sec => {
+      const summaryLink = sec.querySelector('summary .section-link');
+      const sectionTitle = (summaryLink?.textContent || '').trim();
+      if (summaryLink && !summaryLink.dataset.labelOriginal) summaryLink.dataset.labelOriginal = sectionTitle;
+
+      const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+        const a = li.querySelector('a.toc-link');
+        const label = (a?.textContent || '').trim();
+        if (a && !a.dataset.labelOriginal) a.dataset.labelOriginal = label;
+        return { li, a, label, labelNorm: normalize(label) };
+      });
+
+      return { sec, summaryLink, sectionTitle, sectionTitleNorm: normalize(sectionTitle), items };
+    });
+
+    const updateStatus = (visibleSections, visibleItems, q) => {
+      if (!status) return;
+      if (!q) { status.textContent = ''; return; }
+      status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+    };
+
+    const persist = (q) => { try { sessionStorage.setItem('tocQuery', q || ''); } catch {} };
+    const restore = () => { try { return sessionStorage.getItem('tocQuery') || ''; } catch { return ''; } };
+    const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+    const applyFilter = (raw) => {
+      const qRaw = (raw || '').trim();
+      const q = normalize(qRaw);
+
+      index.forEach(({summaryLink, items}) => {
+        if (summaryLink && summaryLink.dataset.labelOriginal) summaryLink.textContent = summaryLink.dataset.labelOriginal;
+        items.forEach(({a}) => { if (a && a.dataset.labelOriginal) a.textContent = a.dataset.labelOriginal; });
+      });
+
+      sections.forEach(sec => showSection(sec, true));
+      childLis.forEach(li => showLi(li, true));
+      sections.forEach(sec => { if (q === '') sec.open = true; });
+
+      if (!q) {
+        updateStatus(sections.length, childLis.length, '');
+        persist('');
+        toggleClear(false);
+        return;
+      }
+
+      let visibleSections = 0;
+      let visibleItems = 0;
+
+      index.forEach(({sec, summaryLink, sectionTitleNorm, items}) => {
+        const sectionTitleMatch = sectionTitleNorm.includes(q);
+        if (sectionTitleMatch) {
+          items.forEach(({li, a}) => {
+            showLi(li, true);
+            if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+            visibleItems++;
+          });
+          showSection(sec, true);
+          sec.open = true;
+          visibleSections++;
+          return;
+        }
+
+        let anyChildMatch = false;
+        items.forEach(({li, a, labelNorm}) => {
+          const labelMatch = labelNorm.includes(q);
+          if (labelMatch) {
+            showLi(li, true);
+            const original = a.dataset.labelOriginal || a.textContent;
+            const i = labelNorm.indexOf(q);
+            if (i > -1) {
+              const before = original.slice(0, i);
+              const hit = original.slice(i, i + q.length);
+              const after = original.slice(i + q.length);
+              a.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+            }
+            anyChildMatch = true;
+            visibleItems++;
+          } else {
+            showLi(li, false);
+            if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+          }
+        });
+
+        showSection(sec, anyChildMatch);
+        if (anyChildMatch) { sec.open = true; visibleSections++; }
+      });
+
+      updateStatus(visibleSections, visibleItems, qRaw);
+      persist(qRaw);
+      toggleClear(true);
+    };
+
+    input.addEventListener('input', (e) => applyFilter(e.target.value));
+    clear?.addEventListener('click', () => { input.value = ''; input.focus(); applyFilter(''); });
+
+    document.addEventListener('keydown', (e) => {
+      const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+      if (metaK) { e.preventDefault(); input.focus(); input.select(); }
+      if (e.key === 'Escape' && document.activeElement === input) { e.preventDefault(); clear?.click(); }
+    });
+
+    const last = restore();
+    if (last) { input.value = last; applyFilter(last); } else { toggleClear(false); }
+  })();
+  </script>
+
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M9 22V12h6v10"></path></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M6 20a6 6 0 0 1 12 0"></path></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3 7l9 6 9-6"></path></symbol>
+    <symbol id="icon-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"></path></symbol>
+    <symbol id="icon-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></symbol>
+
+    <symbol id="icon-merge" viewBox="0 0 24 24"><path d="M8 3v6a4 4 0 0 0 4 4h4"></path><path d="M13 7l3 3-3 3"></path></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"></path></symbol>
+    <symbol id="icon-cloud-up" viewBox="0 0 24 24"><path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"></path><path d="M12 12v9M8 16l4-4 4 4"></path></symbol>
+
+    <symbol id="icon-lab" viewBox="0 0 24 24"><path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"></path><path d="M8 8h8"></path></symbol>
+    <symbol id="icon-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="8" rx="2"></rect><rect x="3" y="12" width="18" height="8" rx="2"></rect><path d="M7 8h.01M7 16h.01"></path></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M2.05 12h19.9"></path><path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"></path></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19"></polygon></symbol>
+
+    <symbol id="icon-code" viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"></path></symbol>
+    <symbol id="icon-package" viewBox="0 0 24 24"><path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"></path><path d="M3 8l9 4 9-4"></path></symbol>
+    <symbol id="icon-chip" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="8" y="8" width="8" height="8" rx="1"></rect></symbol>
+    <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"></path></symbol>
+    <symbol id="icon-folder-zip" viewBox="0 0 24 24"><path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"></path></symbol>
+    <symbol id="icon-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></symbol>
+    <symbol id="icon-heartbeat" viewBox="0 0 24 24"><path d="M3 12h4l2 4 3-8 2 4h5"></path></symbol>
+    <symbol id="icon-broom" viewBox="0 0 24 24"><path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"></path></symbol>
+    <symbol id="icon-branch" viewBox="0 0 24 24"><path d="M6 3v6a6 6 0 0 0 6 6h6"></path><circle cx="6" cy="3" r="2"></circle><circle cx="18" cy="15" r="2"></circle></symbol>
+    <symbol id="icon-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="12" rx="2"></rect><rect x="3" y="18" width="18" height="3" rx="1.5"></rect></symbol>
+    <symbol id="icon-network-port" viewBox="0 0 24 24"><path d="M12 3v6M6 21h12"></path><rect x="8" y="9" width="8" height="6" rx="1"></rect></symbol>
+    <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></symbol>
+    <symbol id="icon-portfolio" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"></rect><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path></symbol>
+
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"></path></symbol>
+    <symbol id="icon-phone" viewBox="0 0 24 24"><path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0 0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"></path></symbol>
+    <symbol id="icon-linkedin" viewBox="0 0 24 24"><path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"></path></symbol>
+  </svg>
+</body>
+</html>

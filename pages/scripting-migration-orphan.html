@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case Study | Post‑Migration Black Screen Remediation & Identity Cleanup | Isaac Cooper</title>
+
+  <meta name="description" content="Case study for a PowerShell remediation that repairs Windows shell after migrations (Winlogon/Shell, AppX, caches), collects logs, runs DISM/SFC, clears stale enrollments, leaves Entra ID, and disjoins from domain when required." />
+  <meta property="og:title" content="Case Study | Post‑Migration Black Screen Remediation & Identity Cleanup | Isaac Cooper" />
+  <meta property="og:description" content="Implementation details, flow, results, and lessons learned from a high‑impact, enterprise remediation used post‑migration to stabilize Windows endpoints." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/scripting-migration-taskbar.html" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css">
+
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+
+  <link rel="stylesheet" href="assets/css/code-powershell.css">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.css" />
+
+  <style>
+    
+    pre[class*="language-"],
+    pre.codeblock {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--code-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: none;
+    }
+    
+    pre[class*="language-"] code,
+    pre.codeblock code {
+      display: block;
+      color: var(--code-text);
+      max-height: 450px;
+      overflow: auto;
+      white-space: pre;
+    }
+    
+    pre.line-numbers { position: relative; padding-left: 3.25em; }
+    pre.line-numbers .line-numbers-rows { border-right: 1px solid var(--code-border); }
+    pre.line-numbers .line-numbers-rows > span:before {
+      color: color-mix(in srgb, var(--muted) 80%, transparent);
+    }
+    
+    .prism-toolbar { opacity: 1; gap: 8px; }
+    .prism-toolbar a, .prism-toolbar button {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+    .prism-toolbar a:hover, .prism-toolbar button:hover {
+      border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+      color: var(--brand);
+    }
+    
+    code[class*="language-"], pre[class*="language-"] { color: var(--code-text); }
+    .token { color: var(--code-text); }
+    .namespace { opacity: .8; }
+    
+    .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #6b7280; }
+    .token.punctuation  { color: color-mix(in srgb, var(--text) 80%, transparent); }
+    .token.operator     { color: #2563eb; }
+    .token.boolean      { color: #d97706; }
+    .token.number       { color: #db2777; }
+    .token.string, .token.regex { color: #059669; }
+    .token.url, .token.entity, .token.tag, .token.selector, .token.attr-name { color: #2563eb; }
+    .token.symbol       { color: #e11d48; }
+    
+    .token.keyword       { color: #0a66c2; font-weight: 700; }
+    .token.function      { color: #0ea5e9; font-weight: 600; }
+    .token.variable      { color: #e11d48; }
+    .token.parameter     { color: #9333ea; }
+    .token.property      { color: #0ea5e9; }
+    .token.class-name    { color: #16a34a; font-weight: 600; }
+    .token.builtin       { color: #22c55e; }
+    .token.constant      { color: #f43f5e; }
+    .token.important     { color: #f97316; font-weight: 700; }
+    
+    html[data-theme="dark"] .token.comment { color: #9aa4b2; }
+    html[data-theme="dark"] .token.keyword { color: #79a8e8; }
+    html[data-theme="dark"] .token.operator{ color: #93b4ff; }
+    html[data-theme="dark"] .token.string  { color: #7bdcb5; }
+    html[data-theme="dark"] .token.number  { color: #f472b6; }
+    html[data-theme="dark"] .token.boolean { color: #f59e0b; }
+    html[data-theme="dark"] .token.function{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.variable{ color: #fb7185; }
+    html[data-theme="dark"] .token.parameter{ color: #c4b5fd; }
+    html[data-theme="dark"] .token.property{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.class-name { color: #86efac; }
+    html[data-theme="dark"] .token.builtin { color: #a7f3d0; }
+    html[data-theme="dark"] pre[class*="language-"],
+    html[data-theme="dark"] pre.codeblock {
+      background: var(--code-bg);
+      border-color: var(--code-border);
+    }
+  </style>
+</head>
+
+<body class="has-sidebar">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      
+      <a class="brand" href="header-portfolio.html">
+        <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+        <span>Isaac Cooper</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav">
+          
+          <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+          <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+          <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+          <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+          <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+          <li>
+            <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                    aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+              ☰ Navigation
+            </button>
+          </li>
+
+          <li class="theme-control">
+            <button id="theme-button"
+                    class="btn btn-ghost theme-button"
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    aria-controls="theme-menu"
+                    title="Color theme">
+              <span class="theme-button-icon" aria-hidden="true">🌗</span>
+              <span id="theme-button-label" class="theme-button-label">Auto</span>
+              <span class="theme-button-caret" aria-hidden="true">▾</span>
+            </button>
+            <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+              <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+              <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+              <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+            </ul>
+          </li>
+
+          <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="sidebar-brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input
+        id="toc-search-input"
+        type="search"
+        placeholder="Search projects, tags…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"/></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html">
+              <span class="toc-text">Homepage</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="header-portfolio.html#Certifications">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"/></svg></span>
+                <span class="toc-text">Certifications</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#contact">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                <span class="toc-text">Contact</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#about">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></span>
+                <span class="toc-text">About Me</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"/></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html">
+              <span class="toc-text">Enterprise Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="enterprise-m365-tenant-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"/></svg></span>
+                <span class="toc-text">M365 Tenant Migration</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"/></svg></span>
+                <span class="toc-text">Cisco ISE Enforcement</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-sharepoint-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"/></svg></span>
+                <span class="toc-text">SharePoint Migration</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"/></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html">
+              <span class="toc-text">Home Lab Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="homelab-truenas-server.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"/></svg></span>
+                <span class="toc-text">TrueNAS Server</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-pihole.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"/></svg></span>
+                <span class="toc-text">Pi‑Hole DNS Ad‑Blocker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-plex.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"/></svg></span>
+                <span class="toc-text">Dockerized Plex Media Server</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"/></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html">
+              <span class="toc-text">Automation and Scripting Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="scripting-winrar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"/></svg></span>
+                <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-vmware.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"/></svg></span>
+                <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"/></svg></span>
+                <span class="toc-text">Windows 11 Upgrade Preparation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-user-backup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"/></svg></span>
+                <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-HWID.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"/></svg></span>
+                <span class="toc-text">Offline Autopilot HWID Capture</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-intune-device-health.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"/></svg></span>
+                <span class="toc-text">Offboarding Readiness Checker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-cleanup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"/></svg></span>
+                <span class="toc-text">Post‑Migration Remediation & Device Cleanup</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-orphan.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"/></svg></span>
+                <span class="toc-text">Post‑Migration Orphan Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-taskbar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"/></svg></span>
+                <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-nic-profiles.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"/></svg></span>
+                <span class="toc-text">Remove NIC Profiles & Enforce Wired 802.1X</span>
+              </a>
+            </li>
+            
+            <li>
+              <a class="toc-link" href="scripting-disable-wired-8021x.html" aria-current="page">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"/></svg></span>
+                <span class="toc-text">Disable Wired 802.1X at Scale</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-portfolio.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"/></svg></span>
+                <span class="toc-text">Personal Portfolio</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+  <main>
+
+    <section class="hero">
+      <div class="container">
+        <h1>Post‑Migration Black Screen / Shell Repair & Identity Cleanup — Case Study</h1>
+
+        <p class="lead">
+          Developed a targeted PowerShell remediation used to stabilize Windows endpoints after tenant or domain migrations by restoring
+          <strong>Winlogon/Shell integrity</strong>, resetting Start/Taskbar components, and performing <strong>AppX re‑registration</strong>
+          with cache cleanup. The workflow collects <strong>System/Application/Shell logs</strong> for diagnostics, executes <strong>DISM</strong>
+          and <strong>SFC</strong> health repairs, and removes stale <strong>identity/enrollment artifacts</strong>—including <strong>Entra leave</strong>
+          and optional <strong>domain disjoin</strong>—to return devices to a clean, well‑defined baseline ready for re‑enrollment or further provisioning steps.
+        </p>
+
+        <div class="pill-list" role="list">
+          <li>PowerShell</li>
+          <li>Winlogon/Shell Repair</li>
+          <li>AppX Re‑registration</li>
+          <li>DISM / SFC</li>
+          <li>Event Log Export</li>
+          <li>Entra Leave</li>
+          <li>Domain Disjoin</li>
+          <li>Provisioning Artifacts Cleanup</li>
+        </div>
+
+        <div class="cta-group">
+          <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#automation">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+          </div>
+        </div>
+
+        <article class="card" style="margin-top:1rem;">
+          <p><strong>⚠️ Governance & Risk:</strong> Includes identity cleanup (<code>dsregcmd /leave</code>), registry changes, AppX operations, and <strong>domain disjoin</strong>.
+          Execute under change control, with backups and a validated rollback plan. A post‑run <strong>restart</strong> is recommended.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="overview" class="section">
+      <div class="container narrow">
+        <h2>Overview</h2>
+        <p>
+          After tenant/domain migrations, some devices exhibit shell issues (black screen, blank desktop, unresponsive Start/Taskbar) driven by
+          incorrect Winlogon Shell values, broken AppX registrations, or stale identity/enrollment state. This workflow standardizes
+          post‑migration repair: it corrects shell configuration, re‑registers packages, clears common caches, runs health repairs, captures logs,
+          and cleans identity artifacts (e.g., Enrollments keys, provisioning remnants). When indicated, it also leaves the Entra tenant and
+          disjoins the device from a legacy domain to return the system to a known‑good, workgroup‑joined baseline.
+        </p>
+      </div>
+    </section>
+
+    <section id="architecture" class="section alt">
+      <div class="container">
+        <h2>Architecture & Flow</h2>
+
+        <article class="card" style="padding:1.25rem;">
+          <svg class="diagram" viewBox="0 0 2350 300" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; height:auto;">
+            <defs>
+              <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+                <polygon points="0 0, 10 5, 0 10" fill="currentColor"/>
+              </marker>
+            </defs>
+            <style>
+              .box { stroke-width:2; rx:10; ry:10; }
+              .label { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; dominant-baseline:middle; }
+              .arrow { stroke: currentColor; stroke-width: 3; marker-end: url(#arrowhead); vector-effect: non-scaling-stroke; }
+            </style>
+
+            <rect class="box" x="30" y="40" width="220" height="110"/><text class="label" x="140" y="95">Elevate & Log</text>
+            <line class="arrow" x1="250" y1="95" x2="290" y2="95"/>
+            <rect class="box" x="290" y="40" width="240" height="110"/><text class="label" x="410" y="95">Export Event Logs</text>
+            <line class="arrow" x1="530" y1="95" x2="570" y2="95"/>
+            <rect class="box" x="570" y="40" width="240" height="110"/><text class="label" x="690" y="95">Fix Winlogon Shell</text>
+            <line class="arrow" x1="810" y1="95" x2="850" y2="95"/>
+            <rect class="box" x="850" y="40" width="260" height="110"/><text class="label" x="980" y="95">Stop Shell & Clear Caches</text>
+            <line class="arrow" x1="1110" y1="95" x2="1150" y2="95"/>
+            <rect class="box" x="1150" y="40" width="220" height="110"/><text class="label" x="1260" y="95">Re‑register AppX</text>
+            <line class="arrow" x1="1370" y1="95" x2="1410" y2="95"/>
+            <rect class="box" x="1410" y="40" width="220" height="110"/><text class="label" x="1520" y="95">Restart Explorer</text>
+            <line class="arrow" x1="1630" y1="95" x2="1670" y2="95"/>
+            <rect class="box" x="1670" y="40" width="210" height="110"/><text class="label" x="1775" y="95">DISM / SFC</text>
+            <line class="arrow" x1="1880" y1="95" x2="1920" y2="95"/>
+            <rect class="box" x="1920" y="40" width="220" height="110"/><text class="label" x="2030" y="95">(Opt) CHKDSK</text>
+
+            <rect class="box" x="30" y="170" width="270" height="110"/><text class="label" x="165" y="225">Remove Enrollments Keys</text>
+            <line class="arrow" x1="300" y1="225" x2="340" y2="225"/>
+            <rect class="box" x="340" y="170" width="230" height="110"/><text class="label" x="455" y="225">Entra Leave</text>
+            <line class="arrow" x1="570" y1="225" x2="610" y2="225"/>
+            <rect class="box" x="610" y="170" width="300" height="110"/><text class="label" x="760" y="225">Tasks / PPKG / User Cleanup</text>
+            <line class="arrow" x1="910" y1="225" x2="950" y2="225"/>
+            <rect class="box" x="950" y="170" width="280" height="110"/><text class="label" x="1090" y="225">Logon / Provider Keys</text>
+            <line class="arrow" x1="1230" y1="225" x2="1270" y2="225"/>
+            <rect class="box" x="1270" y="170" width="260" height="110"/><text class="label" x="1400" y="225">Domain Disjoin</text>
+
+            <text class="label" x="1175" y="295">Controls: Change Approvals • Backups • Rings • Rollback • Restart</text>
+          </svg>
+        </article>
+      </div>
+    </section>
+
+    <section id="implementation" class="section">
+      <div class="container">
+        <h2>Implementation Details</h2>
+
+        <ol class="step-list">
+          <li>
+            <strong>Readiness & Logging</strong>
+            <ul>
+              <li>Elevation enforced; master log at <code>C:\Temp\BlackScreenRemediate\BlackScreenRemediate_*.log</code>.</li>
+              <li>System/Application/Security + Shell‑Core logs exported before and after operations.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Shell Repair</strong>
+            <ul>
+              <li>Verifies <code>HKLM\...\Winlogon\Shell</code> → <code>explorer.exe</code>.</li>
+              <li>Kills Start/Taskbar/Shell host processes; clears icon/jump‑list caches; re‑registers AppX; restarts Explorer.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Health Repair</strong>
+            <ul>
+              <li>Runs <strong>DISM /RestoreHealth</strong> and <strong>SFC /scannow</strong>; captures exit codes and tails <code>CBS.log</code>.</li>
+              <li>(Optional) Schedules CHKDSK on <code>C:</code> for next boot.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Identity Cleanup</strong>
+            <ul>
+              <li>Deletes stale Enrollments registry keys; runs <code>dsregcmd /leave</code>; normalizes MmpcEnrollmentFlag to <code>0</code>.</li>
+              <li>Tenant‑guarded cleanup of legacy scheduled tasks, provisioning packages, and local migration users.</li>
+              <li>Resets AutoAdminLogon‑related values and re‑enables default credential providers.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Domain Disjoin</strong>
+            <ul>
+              <li>Attempts <code>netdom remove</code> then <code>Add-Computer -WorkGroupName WORKGROUP</code>.</li>
+              <li><em>Note:</em> Credentials and join strategy may vary—coordinate with AD/Networking.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="automation" class="section alt">
+      <div class="container">
+        <h2>PowerShell Automation Script</h2>
+
+        <article class="card">
+          <h3>PowerShell — Post‑Migration Shell Repair & Identity Cleanup</h3>
+          <pre class="line-numbers codeblock"><code class="language-powershell">
+
+[CmdletBinding()]
+param(
+    [switch]$SkipReRegisterApps,
+    [switch]$ScheduleChkdskIfNeeded,
+    [string]$LogPath = "C:\Temp\BlackScreenRemediate"
+)
+    $dsregcmdPath = "C:\Windows\System32\dsregcmd.exe"
+    $arguments = "/leave"
+
+    if (-not (Test-Path $dsregcmdPath)) {
+        log "dsregcmd.exe not found at $dsregcmdPath."
+    }
+
+    try {
+        $process = Start-Process $dsregcmdPath -ArgumentList $arguments -PassThru -Wait
+        if ($process.ExitCode -eq 0) {
+            log "Device successfully left Azure AD."
+        } else {
+            log "dsregcmd failed with exit code $($process.ExitCode)."
+        }
+    } catch {
+        log "An error occurred: $($_.Exception.Message)"
+    }
+function Ensure-Elevated {
+    if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] "Administrator")) {
+        Write-Error "This script must be run as Administrator. Right-click PowerShell and 'Run as administrator'."
+        exit 1
+    }
+}
+ 
+function New-Log {
+    param($BasePath)
+    if (-not (Test-Path $BasePath)) { New-Item -Path $BasePath -ItemType Directory -Force | Out-Null }
+    $global:LogFile = Join-Path $BasePath ("BlackScreenRemediate_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
+    "`n===== BlackScreenRemediate started: $(Get-Date) =====`n" | Out-File -FilePath $global:LogFile -Encoding utf8
+}
+ 
+function Log {
+    param($Text)
+    $ts = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
+    "$ts`t$Text" | Tee-Object -FilePath $global:LogFile -Append
+}
+ 
+function Collect-Logs {
+    param($BasePath)
+    $evts = @(
+        @{Name="System"; Filter=@{LogName="System"; StartTime=(Get-Date).AddHours(-6)}},
+        @{Name="Application"; Filter=@{LogName="Application"; StartTime=(Get-Date).AddHours(-6)}},
+        @{Name="Security"; Filter=@{LogName="Security"; StartTime=(Get-Date).AddHours(-1)}}
+    )
+    foreach ($e in $evts) {
+        $out = Join-Path $BasePath ("EventLog_{0}_{1:yyyyMMdd_HHmm}.evtx" -f $e.Name, (Get-Date))
+        try {
+            wevtutil epl $e.Filter.LogName $out
+            Log "Exported $($e.Name) to $out"
+        } catch {
+            Log "Failed to export $($e.Name): $_"
+        }
+    }
+ 
+    try {
+        $shellOut = Join-Path $BasePath "ShellEvents.evtx"
+        wevtutil epl "Microsoft-Windows-Shell-Core/Operational" $shellOut 2>$null
+        if (Test-Path $shellOut) { Log "Exported Shell-Core events to $shellOut" }
+    } catch { Log "Shell events export error: $_" }
+}
+ 
+function Fix-RegistryShell {
+    try {
+        $regPath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+        $shellVal = (Get-ItemProperty -Path $regPath -Name Shell -ErrorAction SilentlyContinue).Shell
+        Log "Current Winlogon\Shell = '$shellVal'"
+        if ([string]::IsNullOrWhiteSpace($shellVal) -or $shellVal -ne "explorer.exe") {
+            Set-ItemProperty -Path $regPath -Name Shell -Value "explorer.exe" -Force
+            Log "Set Winlogon\Shell to 'explorer.exe'"
+        } else {
+            Log "Winlogon\Shell already correct."
+        }
+    } catch {
+        Log "Registry fix error: $_"
+    }
+}
+ 
+function Stop-ShellProcesses {
+    $procs = @("explorer","StartMenuExperienceHost","ShellExperienceHost","SearchHost","SearchUI")
+    foreach ($p in $procs) {
+        try {
+            $found = Get-Process -Name $p -ErrorAction SilentlyContinue
+            if ($found) {
+                $found | ForEach-Object {
+                    Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue
+                    Log "Stopped process $($p) (Id:$($_.Id))"
+                }
+            } else {
+                Log "Process $p not running."
+            }
+        } catch {
+            Log "Error stopping $p : $_"
+        }
+    }
+}
+ 
+function Clear-Caches {
+    try {
+        $iconCache = Join-Path $env:LOCALAPPDATA "IconCache.db"
+        if (Test-Path $iconCache) {
+            Remove-Item -Path $iconCache -Force -ErrorAction SilentlyContinue
+            Log "Deleted IconCache.db"
+        } else {
+            Log "No IconCache.db found for this user."
+        }
+ 
+        $recentCaches = @(
+            Join-Path $env:APPDATA "Microsoft\Windows\Recent\AutomaticDestinations",
+            Join-Path $env:APPDATA "Microsoft\Windows\Recent\CustomDestinations"
+        )
+        foreach ($c in $recentCaches) {
+            if (Test-Path $c) {
+                Get-ChildItem -Path $c -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+                Log "Cleared files in $c"
+            } else {
+                Log "Cache path not present: $c"
+            }
+        }
+ 
+    } catch {
+        Log "Cache clear error: $_"
+    }
+}
+ 
+function Restart-Explorer {
+    try {
+        Start-Process -FilePath "explorer.exe"
+        Start-Sleep -Seconds 3
+        Log "Restarted explorer.exe"
+    } catch {
+        Log "Failed to start explorer: $_"
+    }
+}
+ 
+function ReRegister-AppxPackages {
+    param($AllUsers = $true)
+    if ($SkipReRegisterApps) {
+        Log "Skipping re-registering app packages (user requested)."
+        return
+    }
+    try {
+        Log "Re-registering Appx packages (may show errors for some system packages)."
+        if ($AllUsers) {
+            Get-AppxPackage -AllUsers | ForEach-Object {
+                $loc = $_.InstallLocation
+                if ($loc -and (Test-Path (Join-Path $loc "AppxManifest.xml"))) {
+                    try {
+                        Add-AppxPackage -Register (Join-Path $loc "AppxManifest.xml") -DisableDevelopmentMode -Confirm:$false -ErrorAction SilentlyContinue
+                        Log "Re-registered: $($_.Name)"
+                    } catch {
+                        Log "Re-register failed for $($_.Name): $($_.Exception.Message)"
+                    }
+                }
+            }
+        } else {
+            Get-AppxPackage | ForEach-Object {
+                $loc = $_.InstallLocation
+                if ($loc -and (Test-Path (Join-Path $loc "AppxManifest.xml"))) {
+                    Add-AppxPackage -Register (Join-Path $loc "AppxManifest.xml") -DisableDevelopmentMode -Confirm:$false -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    } catch {
+        Log "Appx re-register overall error: $_"
+    }
+}
+ 
+function Run-DISM-SFC {
+    try {
+        Log "Starting DISM: /Online /Cleanup-Image /RestoreHealth"
+        $dism = Start-Process -FilePath dism.exe -ArgumentList "/Online","/Cleanup-Image","/RestoreHealth","/NoRestart" -NoNewWindow -Wait -PassThru
+        Log "DISM exit code: $($dism.ExitCode)"
+    } catch {
+        Log "DISM error: $_"
+    }
+ 
+    try {
+        Log "Starting SFC /scannow (this can take 10-30+ minutes)."
+        $sfc = Start-Process -FilePath sfc.exe -ArgumentList "/scannow" -NoNewWindow -Wait -PassThru
+        Log "SFC exit code: $($sfc.ExitCode)"
+        $cbsLog = "C:\Windows\Logs\CBS\CBS.log"
+        if (Test-Path $cbsLog) {
+            $last = Get-Content $cbsLog -Tail 40
+            Log "Last CBS.log lines:`n$last"
+        }
+    } catch {
+        Log "SFC error: $_"
+    }
+}
+ 
+function Maybe-Schedule-Chkdsk {
+    if (-not $ScheduleChkdskIfNeeded) {
+        Log "CHKDSK scheduling skipped (option not set)."
+        return
+    }
+    try {
+        $drive = "C:"
+        Log "Scheduling CHKDSK on $drive for next boot."
+        chkntfs /x $drive 2>$null | Out-Null
+        $res = cmd.exe /c "echo Y|chkdsk $drive /F"  # this will schedule
+        Log "CHKDSK scheduled output: $res"
+    } catch {
+        Log "CHKDSK schedule error: $_"
+    }
+}
+ 
+Ensure-Elevated
+New-Log -BasePath $LogPath
+Log "Parameters: SkipReRegisterApps=$SkipReRegisterApps; ScheduleChkdskIfNeeded=$ScheduleChkdskIfNeeded; LogPath=$LogPath"
+ 
+try {
+    Log "Computer: $env:COMPUTERNAME; User: $env:USERNAME; OS: $((Get-CimInstance Win32_OperatingSystem).Caption) Build: $((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber)"
+} catch { }
+ 
+Collect-Logs -BasePath $LogPath
+ 
+Fix-RegistryShell
+ 
+Stop-ShellProcesses
+ 
+Clear-Caches
+ 
+ReRegister-AppxPackages -AllUsers:$true
+ 
+Restart-Explorer
+ 
+Start-Sleep -Seconds 8
+ 
+Run-DISM-SFC
+ 
+Maybe-Schedule-Chkdsk
+ 
+Collect-Logs -BasePath $LogPath
+ 
+Log "=== Completed remediation steps at $(Get-Date) ==="
+Log "Black Screen Remediation finished. See log: $global:LogFile"
+
+Log "=== Removing all subkeys under HKLM:\SOFTWARE\Microsoft\Enrollments ==="
+
+$enrollmentRootDel = "HKLM:\SOFTWARE\Microsoft\Enrollments"
+
+if (Test-Path $enrollmentRootDel) {
+    $subKeysDel = Get-ChildItem -Path $enrollmentRootDel -ErrorAction SilentlyContinue
+
+    if ($subKeysDel.Count -gt 0) {
+        foreach ($keyDel in $subKeysDel) {
+            try {
+                Remove-Item -Path $keyDel.PSPath -Recurse -Force -ErrorAction Stop
+                Log "Deleted: $($keyDel.PSChildName)"
+            } catch {
+                Log "Failed to delete: $($keyDel.PSChildName) — $_"
+            }
+        }
+        Log " All enrollment subkeys removed successfully."
+    } else {
+        Log "No subkeys found under $enrollmentRootDel — nothing to delete."
+    }
+} else {
+    Log "Registry path not found: $enrollmentRootDel"
+}
+
+Log "`n=== Verification ==="
+Get-ChildItem -Path $enrollmentRootDel -ErrorAction SilentlyContinue | ForEach-Object {
+    Log "Remaining key: $($_.PSChildName)"
+}
+Remove-Item -Path $enrollmentRootDel -Recurse -Force
+
+$dsregOutput = dsregcmd /status
+
+$tenantName = ($dsregOutput | Select-String "TenantName" | ForEach-Object {
+    ($_ -split ":\s*", 2)[1].Trim()
+}) | Select-Object -First 1
+
+Log "Detected TenantName: '$tenantName'" 
+
+if( ([string]::IsNullOrEmpty($tenantName)) -or ($tenantName -ieq "omnilogistics.com") -or ($tenantName -ieq "forwardair.com") ) {
+    Log " No TenantName found — device not joined to any tenant." 
+$TasksToDelete = @(
+    "reboot",
+    "postMigrate",
+    "startMigrate",
+    "InitiateEntratoEntraMigration",
+    "InitiateHybridtoEntraMigrationforEmailDuplicates",
+    "InitiateHybridtoEntraMigration"
+)
+
+foreach ($taskName in $TasksToDelete) {
+    try {
+        $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+        if ($task) {
+            Log " Found task '$taskName'. Disabling..." -ForegroundColor Yellow
+            Disable-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue | Out-Null
+
+            Log " Removing task '$taskName'..." 
+            Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Stop
+            Log "Task '$taskName' removed successfully." 
+        }
+        else {
+            Log "Task '$taskName' not found." 
+        }
+    }
+    catch {
+        Log "Error removing task '$taskName': $($_.Exception.Message)" 
+    }
+}
+    
+$packagesToRemove = @(
+    "TestEntraDevices1.ppkg",
+    "TestEntraDevices3.ppkg",
+    "TestHybridDevices.ppkg",
+    "TestHybridDevices4.ppkg"
+)
+
+Log "Checking for installed provisioning packages..." 
+
+$allPackages = Get-ProvisioningPackage
+
+$targetPackages = $allPackages | Where-Object {
+    $_.PackageName -like "TestEntra*" -or $_.PackageName -like "TestHybrid*"
+}
+
+if ($targetPackages.Count -eq 0) {
+    Log "No provisioning packages found matching 'TestEntra*' or 'TestHybrid*'." 
+} else {
+    foreach ($pkg in $targetPackages) {
+        Log "`nRemoving provisioning package: $($pkg.PackageName)" 
+
+        try {
+            Remove-ProvisioningPackage -PackageId $pkg.PackageID
+            Log "Removed: $($pkg.PackageName)" 
+        } catch {
+            Log " Failed to remove: $($pkg.PackageName). Error: $_" 
+        }
+    }
+}
+
+$usersToRemove = @(
+    "MigrationInProgress",
+    "migrateadmin"
+)
+
+foreach ($user in $usersToRemove) {
+    try {
+        $localUser = Get-LocalUser -Name $user -ErrorAction SilentlyContinue
+
+        if ($null -ne $localUser) {
+            Log "Removing local user: $user ..."
+            Remove-LocalUser -Name $user -ErrorAction Stop
+            Log "Successfully removed: $user" 
+        }
+        else {
+            Log "User '$user' does not exist — skipping." 
+        }
+    }
+    catch {
+        Log "Failed to remove '$user': $($_.Exception.Message)" 
+    }
+}
+
+Log "Local user removal complete." 
+
+$pathsToRemove = @(
+    "$env:ProgramData\EntratoEntraMigrationOfflineTaskscheduler.tag",
+    "$env:ProgramData\HybridtoEntraMigrationOfflineTaskscheduler.tag",
+    "$env:ProgramData\Microsoft\IntuneManagementExtension\Logs\startMigrate.log",
+    "$env:ProgramData\Microsoft\IntuneManagementExtension\Logs\reboot.log",
+    "$env:ProgramData\Microsoft\IntuneManagementExtension\Logs\postMigrate.log",
+    "$env:ProgramData\IntuneMigration"
+)
+
+foreach ($path in $pathsToRemove) {
+    try {
+        if (Test-Path $path) {
+            Log "Removing: $path ..." 
+
+            Remove-Item -Path $path -Recurse -Force -ErrorAction Stop
+
+            Log "Successfully removed: $path" 
+        }
+        else {
+            Log "Path not found: $path" 
+        }
+    }
+    catch {
+        Log " Failed to remove '$path': $($_.Exception.Message)" 
+    }
+}
+
+Log "`nCleanup complete." 
+
+$pathauto = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+$valuesauto = @('AutoAdminLogon','DefaultUserName','DefaultPassword','DefaultDomainName','AutoLogonSID')
+
+foreach ($vauto in $valuesauto) {
+    try {
+        if (Get-ItemProperty -Path $pathauto -Name $vauto -ErrorAction SilentlyContinue) {
+            Remove-ItemProperty -Path $pathauto -Name $vauto -ErrorAction Stop
+            Log "Removed $vauto"
+        } else {
+            Log "$vauto not found"
+        }
+    } catch {
+        Log "Failed to remove $vauto : $_"
+    }
+}
+
+Get-ItemProperty -Path $pathauto -ErrorAction SilentlyContinue | Select-Object -Property $valuesauto
+
+$regPathIM = "HKLM:\SOFTWARE\IntuneMigration"
+
+if (Test-Path $regPathIM) {
+
+    Remove-Item -Path $regPathIM -Recurse -Force
+    Log "Deleted registry hive: $regPathIM"
+} else {
+    Log "Registry path not found: $regPathIM"
+}
+
+New-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
+                 -Name "dontdisplaylastusername" `
+                 -PropertyType DWord `
+                 -Value 1 `
+                 -Force
+Remove-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{60b78e88-ead8-445c-9fcb-46c5d6e9b97b}" `
+                    -Name "Disabled" `
+                    -ErrorAction SilentlyContinue
+
+Remove-ItemProperty -Path "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers\{25CBB996-92ED-457e-B28C-4774084BD562}" `
+                    -Name "Disabled" `
+                    -ErrorAction SilentlyContinue
+}
+
+elseif ($tenantName -ieq "forwardair.com") {
+    Log "Tenant is forwardair.com — running logic for forwardair.com tenant."
+
+}
+else {
+    Log " TenantName '$tenantName' does not match expected tenants (forwardair.com, omnilogistics.com)." 
+}
+
+$regPathflg = "HKLM:\Software\Microsoft\Enrollments"
+$valueNameflg = "MmpcEnrollmentFlag"
+$desiredValueflg = 0
+
+Log "=== Checking and fixing registry path: $regPath ==="
+
+if (!(Test-Path $regPathflg)) {
+    try {
+        New-Item -Path $regPathflg -Force | Out-Null
+        Log "Created registry path: $regPathflg"
+    } catch {
+        Log "Failed to create registry path: $_"
+        exit
+    }
+}
+
+try {
+    $currentValueflg = (Get-ItemProperty -Path $regPathflg -Name $valueNameflg -ErrorAction SilentlyContinue).$valueNameflg
+
+    if ($null -eq $currentValueflg) {
+        New-ItemProperty -Path $regPathflg -Name $valueNameflg -Value $desiredValueflg -PropertyType DWord -Force | Out-Null
+        Log "Created MmpcEnrollmentFlag with value 0"
+    } elseif ($currentValueflg -eq 2) {
+        Set-ItemProperty -Path $regPathflg -Name $valueNameflg -Value $desiredValueflg -Type DWord
+        Log "Updated MmpcEnrollmentFlag from 2 to 0"
+    } elseif ($currentValueflg -eq 0) {
+        Log "MmpcEnrollmentFlag is already set to 0. No change required."
+    } else {
+        Log "MmpcEnrollmentFlag has unexpected value ($currentValueflg). No change made."
+    }
+
+} catch {
+    Log "Error handling MmpcEnrollmentFlag: $_"
+}
+    $dsregcmdPath = "C:\Windows\System32\dsregcmd.exe"
+    $arguments = "/leave"
+
+    if (-not (Test-Path $dsregcmdPath)) {
+        log "dsregcmd.exe not found at $dsregcmdPath."
+    }
+
+    try {
+        $process = Start-Process $dsregcmdPath -ArgumentList $arguments -PassThru -Wait
+        if ($process.ExitCode -eq 0) {
+            log "Device successfully left Azure AD."
+        } else {
+            log "dsregcmd failed with exit code $($process.ExitCode)."
+        }
+    } catch {
+        log "An error occurred: $($_.Exception.Message)"
+    }
+
+$ComputerName = $env:COMPUTERNAME
+$WorkgroupName = "WORKGROUP"
+
+Log "=== Starting Domain Disjoin on $ComputerName ==="
+
+try {
+    $domain = (Get-WmiObject -Class Win32_ComputerSystem).Domain
+    $partOfDomain = (Get-WmiObject -Class Win32_ComputerSystem).PartOfDomain
+
+    if ($partOfDomain) {
+        Log "Device is currently domain joined to: $domain"
+        Log "Attempting to disjoin from domain and move to $WorkgroupName"
+
+        Start-Process -FilePath "cmd.exe" -ArgumentList "/c netdom remove $ComputerName /Force" -Wait -WindowStyle Hidden
+
+        Add-Computer -WorkGroupName $WorkgroupName -Force -ErrorAction SilentlyContinue
+
+        Log "Domain disjoin attempted. A reboot is recommended."
+    }
+    else {
+        Log "Device is not currently domain joined. It may already be in workgroup."
+    }
+}
+catch {
+    Log " Domain disjoin failed: $_"
+}
+
+Log "=== Domain Disjoin Completed on $ComputerName ==="
+
+</code></pre>
+        </article>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Intune Detection (Post‑Run Signal)</h3>
+            <p>Mark compliant only if the latest remediation log indicates completion.</p>
+<pre class="line-numbers codeblock"><code class="language-powershell">$log = Get-ChildItem 'C:\Temp\BlackScreenRemediate' -Filter 'BlackScreenRemediate_*.log' -ErrorAction SilentlyContinue |
+  Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($log -and (Select-String -Path $log.FullName -Pattern '=== Completed remediation steps' -SimpleMatch -ErrorAction SilentlyContinue)) { exit 0 } else { exit 1 }</code></pre>
+          </article>
+
+          <article class="card">
+            <h3>Operator Tips</h3>
+            <ul>
+              <li>Expect a <strong>restart</strong> to be required; plan maintenance windows.</li>
+              <li>Collect exported <strong>.evtx</strong> and <strong>remediation logs</strong> for tickets.</li>
+              <li>Coordinate identity re‑join/re‑enrollment with Security/Endpoint teams.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="section">
+      <div class="container">
+        <h2>Results & Outcomes</h2>
+
+        <div class="grid cards">
+          <article class="card">
+            <h3>Operational Outcomes</h3>
+            <ul>
+              <li>Resolved <strong>black/blank desktop</strong> symptoms by restoring shell integrity.</li>
+              <li>Standardized <strong>health repairs</strong> (DISM/SFC) and <strong>evidence collection</strong>.</li>
+              <li>Normalized <strong>identity state</strong> for clean re‑enrollment or reprovisioning.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Validation</h3>
+            <ul>
+              <li>Pre/post <strong>event logs</strong> captured to <code>C:\Temp\BlackScreenRemediate</code>.</li>
+              <li>DISM/SFC <strong>exit codes</strong> recorded; <strong>CBS</strong> tail appended for audit.</li>
+              <li>Log line <strong>“Completed remediation steps”</strong> used as automation signal.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Business Value</h3>
+            <ul>
+              <li>Faster post‑migration stabilization with a <strong>repeatable</strong> playbook.</li>
+              <li>Improved support handoffs with <strong>centralized artifacts</strong>.</li>
+              <li>Cleaner path to <strong>modern management</strong> after identity cleanup.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="lessons" class="section alt">
+      <div class="container">
+        <h2>Challenges & Lessons Learned</h2>
+        <ul>
+          <li><strong>Scope Carefully:</strong> Entra leave, registry edits, and domain disjoin are disruptive—use rings.</li>
+          <li><strong>Edge Cases:</strong> AppX re‑register may warn on system packages—log and continue.</li>
+          <li><strong>Idempotency:</strong> Re‑runs should no‑op safely; keep logs for comparison.</li>
+          <li><strong>Coordination:</strong> Align with AD/Entra teams for re‑join/re‑enrollment plans.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="next-steps" class="section">
+      <div class="container">
+        <h2>Next Steps & Enhancements</h2>
+        <ul>
+          <li>Add <strong>-Mode Audit|Repair</strong> and switches for identity/shell/health scopes.</li>
+          <li>Emit <strong>JSON telemetry</strong> and forward to SIEM for fleet dashboards.</li>
+          <li>Parameterize tenant lists, task names, and provisioning package filters.</li>
+          <li>Gate domain disjoin behind an explicit <strong>-DoDomainDisjoin</strong> parameter.</li>
+          <li>Append an explicit <strong>Restart</strong> (controlled by a parameter) at the end.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="resources" class="section alt">
+      <div class="container">
+        <h2>Resources & Links</h2>
+        <div class="cta-group">
+          <div class="cta">
+            <a class="btn btn-primary" href="full-list-automation-scripting.html">Automation + Scripting Overview</a>
+            <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+            <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">Scripting Repository</a>
+            <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=Post-Migration%20Shell%20Repair%20Case%20Study">Email</a>
+            <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2026 Isaac Cooper. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const storageKey = 'theme';
+      const docEl = document.documentElement;
+
+      const btn = document.getElementById('theme-button');
+      const label = document.getElementById('theme-button-label');
+      theMenu = document.getElementById('theme-menu'); // typo protection below uses 'menu'
+      const menu = document.getElementById('theme-menu');
+      const options = menu?.querySelectorAll('.theme-option');
+
+      if (!btn || !menu || !options?.length) return;
+
+      const mql = window.matchMedia('(prefers-color-scheme: dark)');
+      const getSystem = () => (mql.matches ? 'dark' : 'light');
+      const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+      function apply(mode) {
+        if (mode === 'light' || mode === 'dark') {
+          docEl.setAttribute('data-theme', mode);
+        } else {
+          docEl.removeAttribute('data-theme');
+        }
+        const effective = (mode === 'auto') ? getSystem() : mode;
+        docEl.style.colorScheme = effective;
+
+        label.textContent = mode[0].toUpperCase() + mode.slice(1);
+        options.forEach(opt => {
+          const checked = (opt.dataset.value === mode);
+          opt.setAttribute('aria-checked', String(checked));
+        });
+      }
+
+      apply(getMode());
+
+      mql.addEventListener?.('change', () => {
+        if (getMode() === 'auto') apply('auto');
+      });
+
+      function openMenu() {
+        menu.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        const current = menu.querySelector('.theme-option[aria-checked="true"]');
+        (current || options[0]).focus();
+      }
+
+      function closeMenu() {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.focus();
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.hidden ? openMenu() : closeMenu();
+      });
+
+      function selectValue(value) {
+        localStorage.setItem(storageKey, value);
+        apply(value);
+        closeMenu();
+      }
+
+      options.forEach(opt => {
+        opt.addEventListener('click', () => selectValue(opt.dataset.value));
+      });
+
+      menu.addEventListener('keydown', (e) => {
+        const items = Array.from(options);
+        const idx = items.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+        if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && idx > -1) {
+          e.preventDefault();
+          const next = e.key === 'ArrowDown'
+            ? (idx + 1) % items.length
+            : (idx - 1 + items.length) % items.length;
+          items[next].focus();
+        }
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const val = document.activeElement?.dataset?.value;
+          if (val) selectValue(val);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+          closeMenu();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (!menu.hidden && e.key === 'Tab') closeMenu();
+      });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      // Mark active link by comparing path; also expand parents
+      const path = location.pathname.toLowerCase();
+      const sidebar = document.querySelector('.sidebar');
+      const links = sidebar?.querySelectorAll('a.toc-link') || [];
+      let active;
+
+      links.forEach(a => {
+        const href = a.getAttribute('href');
+        if (!href) return;
+        const url = new URL(href, location.origin);
+        const candidate = url.pathname.toLowerCase();
+
+        const match =
+          candidate === path ||
+          (path.endsWith('/') && candidate.endsWith('/index.html')) ||
+          (candidate.endsWith('/index.html') && path === candidate.replace('/index.html','/'));
+
+        if (match && !active) {
+          a.setAttribute('aria-current', 'page');
+          active = a;
+        }
+      });
+
+      // Expand all ancestor <details> of the active link
+      if (active) {
+        let el = active.parentElement;
+        while (el) {
+          if (el.tagName === 'DETAILS') el.setAttribute('open','');
+          el = el.parentElement;
+        }
+      }
+
+      // Mobile toggle (only if you choose to show the button on small screens)
+      const btn = document.getElementById('sidebar-toggle');
+      if (btn && sidebar) {
+        // reveal button only on mobile to avoid layout noise
+        const mql = window.matchMedia('(max-width: 900px)');
+        const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+        handle(); mql.addEventListener?.('change', handle);
+
+        btn.addEventListener('click', () => {
+          const open = sidebar.classList.toggle('is-open');
+          btn.setAttribute('aria-expanded', String(open));
+        });
+
+        // Close when clicking outside (mobile only)
+        document.addEventListener('click', (e) => {
+          if (window.matchMedia('(max-width: 900px)').matches) {
+            if (!sidebar.contains(e.target) && e.target !== btn) {
+              sidebar.classList.remove('is-open');
+              btn.setAttribute('aria-expanded', 'false');
+            }
+          }
+        });
+      }
+    })();
+  </script>
+
+  <script>
+    (() => {
+      // 1) Open all dropdowns by default
+      document.querySelectorAll('.toc-section').forEach(d => { d.open = true; });
+
+      // 2) Double-click TOC headers (summary) to navigate
+      document.querySelectorAll('.toc-section > summary').forEach(summary => {
+        summary.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const link = summary.querySelector('.section-link');
+          if (link && link.getAttribute('href')) {
+            const details = summary.parentElement;
+            if (details && details.tagName === 'DETAILS') details.open = true;
+            window.location.href = link.getAttribute('href');
+          }
+        }, { passive: false });
+      });
+    })();
+  </script>
+
+  <script>
+    /**
+     * Sidebar TOC Search (with meta tags)
+     */
+    (() => {
+      const sidebar = document.getElementById('site-sidebar');
+      if (!sidebar) return;
+
+      const input  = sidebar.querySelector('#toc-search-input');
+      const clear  = sidebar.querySelector('.toc-search-clear');
+      const status = sidebar.querySelector('#toc-search-status');
+      const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+      const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+      if (!input || !sections.length) return;
+
+      // ---------- Utilities ----------
+      const normalize = (s) => (s || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+      const parseTags = (s) => {
+        if (!s) return [];
+        return s.split(/[;,]/g).map(t => t.trim()).filter(Boolean);
+      };
+
+      const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({
+        '&':'&','<':'<','>':'>','"':'"'
+      }[c]));
+
+      const highlight = (el, q) => {
+        if (!el) return;
+        const original = el.dataset.labelOriginal || el.textContent;
+        if (!q) { el.textContent = original; return; }
+        const nOriginal = normalize(original);
+        const i = nOriginal.indexOf(q);
+        if (i === -1) { el.textContent = original; return; }
+        const before = original.slice(0, i);
+        const hit    = original.slice(i, i + q.length);
+        const after  = original.slice(i + q.length);
+        el.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+      };
+
+      const appendTagHint = (aEl, tagText) => {
+        if (!aEl || !tagText) return;
+        const span = document.createElement('span');
+        span.className = 'tag-hint';
+        span.textContent = tagText;
+        aEl.appendChild(span);
+      };
+
+      const showLi = (li, show=true) => {
+        if (!li) return;
+        li.hidden = !show;
+        li.setAttribute('aria-hidden', show ? 'false' : 'true');
+      };
+
+      const showSection = (sec, show=true) => {
+        if (!sec) return;
+        sec.hidden = !show;
+        sec.setAttribute('aria-hidden', show ? 'false' : 'true');
+      };
+
+      const updateStatus = (visibleSections, visibleItems, q, viaTags=0) => {
+        if (!status) return;
+        if (!q) { status.textContent = ''; return; }
+        const tagPart = viaTags ? ` (${viaTags} via tags)` : '';
+        status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}${tagPart}.`;
+      };
+
+      const persist = (q) => { try { sessionStorage.setItem('tocQuery', q || ''); } catch {} };
+      const restore = () => { try { return sessionStorage.getItem('tocQuery') || ''; } catch { return ''; } };
+
+      // ---------- Auto-harvest meta tags from cards ----------
+      const cardTagsByPath = new Map();
+      const cards = Array.from(document.querySelectorAll('.card'));
+      cards.forEach(card => {
+        const caseStudyLink = card.querySelector('.actions a.btn[href$=".html"]');
+        const metaSpans = Array.from(card.querySelectorAll('.meta span'));
+        if (!caseStudyLink || !metaSpans.length) return;
+        const url = new URL(caseStudyLink.getAttribute('href'), location.href);
+        const key = url.pathname.toLowerCase();
+        const tags = metaSpans.map(s => s.textContent.trim()).filter(Boolean);
+        if (!tags.length) return;
+        const set = cardTagsByPath.get(key) || new Set();
+        tags.forEach(t => set.add(t));
+        cardTagsByPath.set(key, set);
+      });
+
+      // ---------- Build index ----------
+      const index = sections.map(sec => {
+        const summaryLink = sec.querySelector('summary .section-link');
+        const sectionTitle = (summaryLink?.textContent || '').trim();
+        if (summaryLink && !summaryLink.dataset.labelOriginal) {
+          summaryLink.dataset.labelOriginal = sectionTitle;
+        }
+        const sectionMetaAttr = parseTags(summaryLink?.dataset.meta || '');
+
+        const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+          const a = li.querySelector('a.toc-link');
+          const label = (a?.textContent || '').trim();
+          if (a && !a.dataset.labelOriginal) a.dataset.labelOriginal = label;
+
+          const manualTags = parseTags(a?.dataset.meta || '');
+          let autoTags = [];
+          if (a?.getAttribute('href')) {
+            try {
+              const hrefPath = new URL(a.getAttribute('href'), location.href).pathname.toLowerCase();
+              const set = cardTagsByPath.get(hrefPath);
+              if (set && set.size) autoTags = Array.from(set);
+            } catch {}
+          }
+
+          const allTags = [...new Set([...manualTags, ...autoTags])];
+          const allTagsNorm = allTags.map(normalize);
+
+          return { li, a, label, labelNorm: normalize(label), allTags, allTagsNorm };
+        });
+
+        const aggregatedChildTags = [...new Set(items.flatMap(i => i.allTags))];
+        const sectionMetaAll = [...new Set([...sectionMetaAttr, ...aggregatedChildTags])];
+        const sectionMetaAllNorm = sectionMetaAll.map(normalize);
+
+        return {
+          sec,
+          summaryLink,
+          sectionTitle,
+          sectionTitleNorm: normalize(sectionTitle),
+          sectionMetaAll,
+          sectionMetaAllNorm,
+          items
+        };
+      });
+
+      // ---------- Core filter ----------
+      const applyFilter = (raw) => {
+        const qRaw = (raw || '').trim();
+        const q = normalize(qRaw);
+
+        // Reset visuals
+        index.forEach(({summaryLink, items}) => {
+          if (summaryLink && summaryLink.dataset.labelOriginal) {
+            summaryLink.textContent = summaryLink.dataset.labelOriginal;
+          }
+          items.forEach(({a}) => {
+            if (a && a.dataset.labelOriginal) a.textContent = a.dataset.labelOriginal;
+          });
+        });
+        sidebar.querySelectorAll('.tag-hint').forEach(el => el.remove());
+
+        sections.forEach(sec => showSection(sec, true));
+        childLis.forEach(li => showLi(li, true));
+        sections.forEach(sec => { if (q === '') sec.open = true; });
+
+        if (!q) {
+          updateStatus(sections.length, childLis.length, '');
+          persist('');
+          toggleClear(false);
+          return;
+        }
+
+        let visibleSections = 0;
+        let visibleItems    = 0;
+        let matchedViaTags  = 0;
+
+        index.forEach(({sec, summaryLink, sectionTitleNorm, sectionMetaAll, sectionMetaAllNorm, items}) => {
+          const sectionTitleMatch = sectionTitleNorm.includes(q);
+          const sectionTagHits = sectionMetaAllNorm
+            .map((t, i) => t.includes(q) ? sectionMetaAll[i] : null)
+            .filter(Boolean);
+
+          if (sectionTitleMatch || sectionTagHits.length) {
+            items.forEach(({li, a}) => {
+              showLi(li, true);
+              if (a) highlight(a, ''); // no child highlight on section match
+              visibleItems++;
+            });
+            if (sectionTitleMatch) {
+              highlight(summaryLink, q);
+            } else if (summaryLink) {
+              summaryLink.textContent = summaryLink.dataset.labelOriginal || sectionMetaAll[0];
+              appendTagHint(summaryLink, sectionTagHits[0]);
+              matchedViaTags += 1;
+            }
+            sec.open = true;
+            showSection(sec, true);
+            visibleSections++;
+            return;
+          }
+
+          // No section match; check children
+          let anyChildMatch = false;
+          items.forEach(({li, a, labelNorm, allTags, allTagsNorm}) => {
+            const labelMatch = labelNorm.includes(q);
+            const tagHits = allTagsNorm
+              .map((t, i) => t.includes(q) ? allTags[i] : null)
+              .filter(Boolean);
+
+            if (labelMatch) {
+              showLi(li, true);
+              highlight(a, q);
+              anyChildMatch = true;
+              visibleItems++;
+            } else if (tagHits.length) {
+              showLi(li, true);
+              if (a) {
+                highlight(a, ''); // reset label (match via tags)
+                appendTagHint(a, tagHits[0]);
+              }
+              anyChildMatch = true;
+              visibleItems++;
+              matchedViaTags++;
+            } else {
+              showLi(li, false);
+              if (a) highlight(a, ''); // restore
+            }
+          });
+
+          highlight(summaryLink, ''); // restore title
+          showSection(sec, anyChildMatch);
+          if (anyChildMatch) {
+            sec.open = true;
+            visibleSections++;
+          }
+        });
+
+        updateStatus(visibleSections, visibleItems, qRaw, matchedViaTags);
+        persist(qRaw);
+        toggleClear(true);
+      };
+
+      const toggleClear = (on) => {
+        if (!clear) return;
+        clear.style.visibility = on ? 'visible' : 'hidden';
+        clear.style.opacity = on ? '1' : '.75';
+      };
+
+      input.addEventListener('input', (e) => applyFilter(e.target.value));
+      clear?.addEventListener('click', () => {
+        input.value = '';
+        input.focus();
+        applyFilter('');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+        if (metaK) {
+          e.preventDefault();
+          input.focus();
+          input.select();
+        }
+        if (e.key === 'Escape' && document.activeElement === input) {
+          e.preventDefault();
+          clear?.click();
+        }
+      });
+
+      const last = restore();
+      if (last) {
+        input.value = last;
+        applyFilter(last);
+      } else {
+        toggleClear(false);
+      }
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-powershell.min.js"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/normalize-whitespace/prism-normalize-whitespace.min.js"></script>
+
+  <script>
+    /* Normalize indentation/whitespace for Prism */
+    if (window.Prism && Prism.plugins && Prism.plugins.NormalizeWhitespace) {
+      Prism.plugins.NormalizeWhitespace.setDefaults({
+        'remove-trailing': true,
+        'remove-indent': true,
+        'left-trim': true,
+        'right-trim': true
+      });
+    }
+
+    /* Auto-apply line numbers + ensure accurate counts */
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('pre > code[class*="language-"]').forEach(code => {
+        const pre = code.parentElement;
+        pre.classList.add('line-numbers', 'codeblock');
+        if (!code.textContent.endsWith('\n')) {
+          code.textContent += '\n'; // ensure last line counts
+        }
+      });
+
+      if (window.Prism && Prism.highlightAll) {
+        Prism.highlightAll();
+      }
+    });
+  </script>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0  0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

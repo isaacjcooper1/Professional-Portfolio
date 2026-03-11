@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Case Study | Taskbar & Start Menu Repair Utility | Isaac Cooper</title>
+  <meta name="description" content="PowerShell remediation that fixes Windows Taskbar & Start Menu issues post-Intune migration or profile corruption by resetting shell hosts, clearing caches, and re-registering Start menu components." />
+
+  <meta property="og:title" content="Case Study | Taskbar & Start Menu Repair Utility | Isaac Cooper" />
+  <meta property="og:description" content="Implementation details, script, and outcomes for a targeted shell repair tool addressing broken Windows Start Menu and Taskbar components." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/scripting-migration-taskbar.html" />
+  <meta property="og:image" content="https://isaacjcooper1.github.io/assets/img/logo.png" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css">
+
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+
+  <link rel="stylesheet" href="assets/css/code-powershell.css">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.css" />
+
+  <style>
+    
+    pre[class*="language-"],
+    pre.codeblock {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--code-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: none;
+    }
+    
+    pre[class*="language-"] code,
+    pre.codeblock code {
+      display: block;
+      color: var(--code-text);
+      max-height: 450px;
+      overflow: auto;
+      white-space: pre;
+    }
+    
+    pre.line-numbers { position: relative; padding-left: 3.25em; }
+    pre.line-numbers .line-numbers-rows { border-right: 1px solid var(--code-border); }
+    pre.line-numbers .line-numbers-rows > span:before {
+      color: color-mix(in srgb, var(--muted) 80%, transparent);
+    }
+    
+    .prism-toolbar { opacity: 1; gap: 8px; }
+    .prism-toolbar a, .prism-toolbar button {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+    .prism-toolbar a:hover, .prism-toolbar button:hover {
+      border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+      color: var(--brand);
+    }
+    
+    code[class*="language-"], pre[class*="language-"] { color: var(--code-text); }
+    .token { color: var(--code-text); }
+    .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #6b7280; }
+    .token.punctuation  { color: color-mix(in srgb, var(--text) 80%, transparent); }
+    .token.operator     { color: #2563eb; }
+    .token.boolean      { color: #d97706; }
+    .token.number       { color: #db2777; }
+    .token.string, .token.regex { color: #059669; }
+    .token.keyword      { color: #0a66c2; font-weight: 700; }   
+    .token.function     { color: #0ea5e9; font-weight: 600; }
+    .token.variable     { color: #e11d48; }
+    .token.parameter    { color: #9333ea; }
+    .token.property     { color: #0ea5e9; }
+    .token.class-name   { color: #16a34a; font-weight: 600; }
+
+    html[data-theme="dark"] .token.comment { color: #9aa4b2; }
+    html[data-theme="dark"] .token.keyword { color: #79a8e8; }
+    html[data-theme="dark"] .token.operator{ color: #93b4ff; }
+    html[data-theme="dark"] .token.string  { color: #7bdcb5; }
+    html[data-theme="dark"] .token.number  { color: #f472b6; }
+    html[data-theme="dark"] .token.function{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.variable{ color: #fb7185; }
+    html[data-theme="dark"] pre[class*="language-"],
+    html[data-theme="dark"] pre.codeblock {
+      background: var(--code-bg);
+      border-color: var(--code-border);
+    }
+  </style>
+</head>
+
+<body class="has-sidebar">
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+      <span>Isaac Cooper</span>
+    </a>
+
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+
+        <li class="theme-control">
+          <button id="theme-button"
+                  class="btn btn-ghost theme-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="theme-menu"
+                  title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <ul id="theme-menu" class="theme-menu" role="menu" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+      </ul>
+    </nav>
+
+  </div>
+</header>
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="sidebar-brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input
+        id="toc-search-input"
+        type="search"
+        placeholder="Search projects, tags…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"/></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html">
+              <span class="toc-text">Homepage</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="header-portfolio.html#Certifications">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"/></svg></span>
+                <span class="toc-text">Certifications</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#contact">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                <span class="toc-text">Contact</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#about">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></span>
+                <span class="toc-text">About Me</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"/></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html">
+              <span class="toc-text">Enterprise Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="enterprise-m365-tenant-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"/></svg></span>
+                <span class="toc-text">M365 Tenant Migration</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"/></svg></span>
+                <span class="toc-text">Cisco ISE Enforcement</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-sharepoint-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"/></svg></span>
+                <span class="toc-text">SharePoint Migration</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"/></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html">
+              <span class="toc-text">Home Lab Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="homelab-truenas-server.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"/></svg></span>
+                <span class="toc-text">TrueNAS Server</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-pihole.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"/></svg></span>
+                <span class="toc-text">Pi‑Hole DNS Ad‑Blocker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-plex.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"/></svg></span>
+                <span class="toc-text">Dockerized Plex Media Server</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"/></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html">
+              <span class="toc-text">Automation and Scripting Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="scripting-winrar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"/></svg></span>
+                <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-vmware.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"/></svg></span>
+                <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"/></svg></span>
+                <span class="toc-text">Windows 11 Upgrade Preparation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-user-backup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"/></svg></span>
+                <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-HWID.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"/></svg></span>
+                <span class="toc-text">Offline Autopilot HWID Capture</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-intune-device-health.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"/></svg></span>
+                <span class="toc-text">Offboarding Readiness Checker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-cleanup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"/></svg></span>
+                <span class="toc-text">Post‑Migration Remediation & Device Cleanup</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-orphan.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"/></svg></span>
+                <span class="toc-text">Post‑Migration Orphan Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-taskbar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"/></svg></span>
+                <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-nic-profiles.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"/></svg></span>
+                <span class="toc-text">Remove NIC Profiles & Enforce Wired 802.1X</span>
+              </a>
+            </li>
+            
+            <li>
+              <a class="toc-link" href="scripting-disable-wired-8021x.html" aria-current="page">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"/></svg></span>
+                <span class="toc-text">Disable Wired 802.1X at Scale</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-portfolio.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"/></svg></span>
+                <span class="toc-text">Personal Portfolio</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+<main>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Taskbar & Start Menu Repair Utility — Case Study</h1>
+
+      <p class="lead">
+        Built a lightweight PowerShell utility that restores broken <strong>Taskbar</strong> and <strong>Start Menu</strong> functionality
+        following Intune migrations or user profile corruption by safely resetting core <strong>shell host processes</strong>, clearing
+        <strong>icon and Start Menu caches</strong>, and re‑registering essential <strong>AppX shell packages</strong>. Designed for
+        frontline use, the workflow offers a fast, non‑destructive repair path that avoids profile resets or reimaging while improving
+        post‑migration stability and reducing support escalations across Windows fleets.
+      </p>
+
+      <div class="pill-list" role="list">
+        <li>PowerShell Remediation</li>
+        <li>Start Menu Repair</li>
+        <li>Taskbar Recovery</li>
+        <li>Explorer/Shell Hosts</li>
+        <li>AppX Re‑registration</li>
+        <li>Intune Migration</li>
+      </div>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#script">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="overview" class="section">
+    <div class="container narrow">
+      <h2>Overview</h2>
+      <p>
+        In large Windows fleets, broken Start Menu or Taskbar often follows MDM migrations, AppX inconsistencies,
+        or user profile corruption. This utility provides a <strong>fast, safe, non‑destructive</strong> repair path
+        that resets the Windows shell state, clears corrupt caches, and re‑registers Start Menu shell packages—without
+        risking user data.
+      </p>
+
+      <div class="grid two">
+        <div>
+          <h3>Common Symptoms</h3>
+          <ul>
+            <li>Start Menu won’t open</li>
+            <li>Taskbar icons missing or frozen</li>
+            <li>Search UI fails to load</li>
+            <li>Explorer restarts repeatedly</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Goals</h3>
+          <ul>
+            <li>Rapid recovery with minimal disruption</li>
+            <li>Maintain user data and app state</li>
+            <li>Standardize frontline remediation steps</li>
+          </ul>
+        </div>
+      </div>
+
+      <article class="card" style="margin-top:1rem;">
+        <p><strong>Note:</strong> For stubborn cases, a <em>sign‑out / sign‑in</em> is recommended after running the script.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="architecture" class="section alt">
+    <div class="container">
+      <h2>Architecture & Flow</h2>
+
+      <article class="card" style="padding:1.25rem;">
+        <div class="diagram" style="width:100%; overflow:auto;">
+          <svg viewBox="0 0 2100 260" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; height:auto;">
+            <defs>
+              <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+                <polygon points="0 0, 10 5, 0 10" fill="currentColor"/>
+              </marker>
+            </defs>
+            <style>
+              .box { fill: var(--surface-2, #dce6f2); stroke: currentColor; stroke-width:2; rx:10; ry:10; }
+              .label { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; dominant-baseline:middle; }
+              .arrow { stroke: currentColor; stroke-width:3; marker-end:url(#arrowhead); vector-effect: non-scaling-stroke; }
+            </style>
+
+            <rect class="box" x="40" y="60" width="280" height="120"/><text class="label" x="180" y="120">Stop Shell Hosts</text>
+            <line class="arrow" x1="320" y1="120" x2="360" y2="120"/>
+            <rect class="box" x="360" y="60" width="360" height="120"/><text class="label" x="540" y="120">Clear Icon + Start Menu Cache</text>
+            <line class="arrow" x1="720" y1="120" x2="760" y2="120"/>
+            <rect class="box" x="760" y="60" width="360" height="120"/><text class="label" x="940" y="120">Re‑register AppX Packages</text>
+            <line class="arrow" x1="1120" y1="120" x2="1160" y2="120"/>
+            <rect class="box" x="1160" y="60" width="280" height="120"/><text class="label" x="1300" y="120">Restart Explorer</text>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="implementation" class="section">
+    <div class="container">
+      <h2>Implementation Details</h2>
+
+      <ol class="step-list">
+        <li>
+          <strong>Stop Shell Components</strong>
+          <ul>
+            <li>Terminates <code>explorer.exe</code>, <code>StartMenuExperienceHost</code>, and <code>ShellExperienceHost</code>.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Clear Corrupt Caches</strong>
+          <ul>
+            <li>Deletes <code>IconCache.db</code> and Explorer thumbnail caches.</li>
+            <li>Removes Start Menu <code>LocalState</code> database.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Re‑register Core Packages</strong>
+          <ul>
+            <li>Rebuilds AppX registrations for StartMenuExperienceHost and ShellExperienceHost (for all users).</li>
+            <li>Optional deep repair: re‑register all built‑in AppX packages.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Restart Explorer</strong>
+          <ul>
+            <li>Brings shell back online with refreshed caches and registrations.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="script" class="section alt">
+    <div class="container">
+      <h2>PowerShell Script — Taskbar & Start Menu Repair</h2>
+
+      <article class="card">
+        <pre class="line-numbers codeblock"><code class="language-powershell">
+
+Write-Host "=== Fixing Taskbar & Start Menu Issues ===" -ForegroundColor Cyan
+
+Write-Host "Stopping Explorer and related processes..."
+Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+Stop-Process -Name StartMenuExperienceHost -Force -ErrorAction SilentlyContinue
+Stop-Process -Name ShellExperienceHost -Force -ErrorAction SilentlyContinue
+
+Start-Sleep -Seconds 2
+
+Write-Host "Clearing icon and taskbar cache..."
+$iconCache = "$env:LOCALAPPDATA\IconCache.db"
+$thumbCache = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\thumbcache*"
+Remove-Item $iconCache -Force -ErrorAction SilentlyContinue
+Remove-Item $thumbCache -Force -ErrorAction SilentlyContinue
+
+Write-Host "Resetting Start Menu database..."
+$startMenuPath = "$env:LOCALAPPDATA\Packages\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\LocalState"
+if (Test-Path $startMenuPath) {
+    Remove-Item "$startMenuPath" -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host "Cleared Start Menu LocalState cache."
+} else {
+    Write-Host "Start Menu cache folder not found, skipping."
+}
+
+Write-Host "Re-registering Start Menu and Shell packages..."
+Get-AppxPackage Microsoft.Windows.StartMenuExperienceHost -AllUsers |
+    ForEach-Object {
+        Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\AppXManifest.xml" -ErrorAction SilentlyContinue
+    }
+
+Get-AppxPackage Microsoft.Windows.ShellExperienceHost -AllUsers |
+    ForEach-Object {
+        Add-AppxPackage -DisableDevelopmentMode -Register "$($_.InstallLocation)\AppXManifest.xml" -ErrorAction SilentlyContinue
+    }
+
+Write-Host "Restarting Explorer..."
+Start-Process explorer.exe
+
+Write-Host "=== Taskbar & Start Menu repair complete. Please sign out and sign in again if issue persists. ===" -ForegroundColor Green</code></pre>
+      </article>
+    </div>
+  </section>
+
+  <section id="results" class="section">
+    <div class="container">
+      <h2>Results & Outcomes</h2>
+
+      <div class="grid cards">
+        <article class="card">
+          <h3>Operational Impact</h3>
+          <ul>
+            <li>Restores Start Menu and Taskbar in <strong>seconds</strong>.</li>
+            <li>Significantly reduces helpdesk escalations tied to shell issues.</li>
+            <li>Improves post‑migration stability for Intune‑managed endpoints.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>User Experience</h3>
+          <ul>
+            <li>Immediate UI responsiveness improvement.</li>
+            <li>Preserves user data and application settings.</li>
+            <li>Advise sign‑out/sign‑in if symptoms persist.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Business Value</h3>
+          <ul>
+            <li>Prevents costly profile resets/reimages.</li>
+            <li>Fits into Intune Proactive Remediations.</li>
+            <li>Standardized runbook for frontline teams.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="lessons" class="section alt">
+    <div class="container">
+      <h2>Challenges & Lessons Learned</h2>
+      <ul>
+        <li>Start Menu database corruption varies; sign‑out often finalizes the fix.</li>
+        <li>AppX re‑registration can output benign warnings for system apps; continue.</li>
+        <li>On multi‑profile machines, run under the affected user context if needed.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="next-steps" class="section">
+    <div class="container">
+      <h2>Next Steps & Enhancements</h2>
+      <ul>
+        <li>Pair with Intune <strong>Proactive Remediations</strong> for automated detection/repair.</li>
+        <li>Add a <strong>-DeepRepair</strong> flag to re‑register all built‑in AppX packages.</li>
+        <li>Extend detection logging to include relevant Event Viewer channels.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const storageKey = 'theme';
+  const docEl = document.documentElement;
+
+  const btn = document.getElementById('theme-button');
+  const label = document.getElementById('theme-button-label');
+  const menu = document.getElementById('theme-menu');
+  const options = menu?.querySelectorAll('.theme-option');
+
+  if (!btn || !menu || !options?.length) return;
+
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  const getSystem = () => (mql.matches ? 'dark' : 'light');
+  const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+  function apply(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      docEl.setAttribute('data-theme', mode);
+    } else {
+      docEl.removeAttribute('data-theme');
+    }
+    const effective = (mode === 'auto') ? getSystem() : mode;
+    docEl.style.colorScheme = effective;
+
+    label.textContent = mode[0].toUpperCase() + mode.slice(1);
+    options.forEach(opt => {
+      const checked = (opt.dataset.value === mode);
+      opt.setAttribute('aria-checked', String(checked));
+    });
+  }
+
+  apply(getMode());
+
+  mql.addEventListener?.('change', () => {
+    if (getMode() === 'auto') apply('auto');
+  });
+
+  function openMenu() {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const current = menu.querySelector('.theme-option[aria-checked="true"]');
+    (current || options[0]).focus();
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden ? openMenu() : closeMenu();
+  });
+
+  function selectValue(value) {
+    localStorage.setItem(storageKey, value);
+    apply(value);
+    closeMenu();
+  }
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => selectValue(opt.dataset.value));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!menu.hidden && e.key === 'Tab') closeMenu();
+  });
+})();
+</script>
+
+<script>
+(() => {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/index.html')) ||
+      (candidate.endsWith('/index.html') && path === candidate.replace('/index.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle (only reveal button on small screens)
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+<script>
+(() => {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('.toc-section').forEach(d => { d.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate to their section link
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+<script>
+/**
+ * Sidebar TOC Search
+ * - Filters section titles and items; supports simple tag hints (data-meta) if you add them later.
+ * - Accessible live status and session persistence.
+ */
+(() => {
+  const sidebar = document.getElementById('site-sidebar');
+  if (!sidebar) return;
+
+  const input  = sidebar.querySelector('#toc-search-input');
+  const clear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const parseTags = (s) => !s ? [] : s.split(/[;,]/g).map(t => t.trim()).filter(Boolean);
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&','<':'<','>':'>','"':'"'}[c]));
+
+  const highlight = (el, q) => {
+    if (!el) return;
+    const original = el.dataset.labelOriginal || el.textContent;
+    if (!q) { el.textContent = original; return; }
+    const nOriginal = normalize(original);
+    const i = nOriginal.indexOf(q);
+    if (i === -1) { el.textContent = original; return; }
+    const before = original.slice(0, i);
+    const hit    = original.slice(i, i + q.length);
+    const after  = original.slice(i + q.length);
+    el.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+  };
+
+  const appendTagHint = (aEl, tagText) => {
+    if (!aEl || !tagText) return;
+    const span = document.createElement('span');
+    span.className = 'tag-hint';
+    span.textContent = tagText;
+    aEl.appendChild(span);
+  };
+
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const buildIndex = () => sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const sectionTitle = (summaryLink?.textContent || '').trim();
+    if (summaryLink && !summaryLink.dataset.labelOriginal) summaryLink.dataset.labelOriginal = sectionTitle;
+
+    const sectionMetaAttr = parseTags(summaryLink?.dataset.meta || '');
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const label = (a?.textContent || '').trim();
+      if (a && !a.dataset.labelOriginal) a.dataset.labelOriginal = label;
+
+      const manualTags = parseTags(a?.dataset.meta || '');
+      const allTags = [...new Set([...manualTags])];
+      const allTagsNorm = allTags.map(normalize);
+
+      return { li, a, label, labelNorm: normalize(label), allTags, allTagsNorm };
+    });
+
+    const aggregatedChildTags = [...new Set(items.flatMap(i => i.allTags))];
+    const sectionMetaAll = [...new Set([...sectionMetaAttr, ...aggregatedChildTags])];
+    const sectionMetaAllNorm = sectionMetaAll.map(normalize);
+
+    return { sec, summaryLink, sectionTitle, sectionTitleNorm: normalize(sectionTitle), sectionMetaAll, sectionMetaAllNorm, items };
+  });
+
+  const index = buildIndex();
+
+  const updateStatus = (visibleSections, visibleItems, q, viaTags=0) => {
+    if (!status) return;
+    if (!q) { status.textContent = ''; return; }
+    const tagPart = viaTags ? ` (${viaTags} via tags)` : '';
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}${tagPart}.`;
+  };
+
+  const persist = (q) => { try { sessionStorage.setItem('tocQuery', q || ''); } catch {} };
+  const restore = () => { try { return sessionStorage.getItem('tocQuery') || ''; } catch { return ''; } };
+  const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim();
+    const q = normalize(qRaw);
+
+    index.forEach(({summaryLink, items}) => {
+      if (summaryLink && summaryLink.dataset.labelOriginal) summaryLink.textContent = summaryLink.dataset.labelOriginal;
+      items.forEach(({a}) => { if (a && a.dataset.labelOriginal) a.textContent = a.dataset.labelOriginal; });
+    });
+    sidebar.querySelectorAll('.tag-hint').forEach(el => el.remove());
+
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) {
+      updateStatus(sections.length, childLis.length, '');
+      persist('');
+      toggleClear(false);
+      return;
+    }
+
+    let visibleSections = 0;
+    let visibleItems    = 0;
+    let matchedViaTags  = 0;
+
+    index.forEach(({sec, summaryLink, sectionTitleNorm, sectionMetaAll, sectionMetaAllNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+      const sectionTagHits = sectionMetaAllNorm.map((t, i) => t.includes(q) ? sectionMetaAll[i] : null).filter(Boolean);
+
+      if (sectionTitleMatch || sectionTagHits.length) {
+        items.forEach(({li, a}) => { showLi(li, true); if (a) highlight(a, ''); visibleItems++; });
+        if (sectionTitleMatch) { highlight(summaryLink, q); }
+        else if (summaryLink) { summaryLink.textContent = summaryLink.dataset.labelOriginal || sectionMetaAll[0]; appendTagHint(summaryLink, sectionTagHits[0]); matchedViaTags += 1; }
+        sec.open = true; showSection(sec, true); visibleSections++; return;
+      }
+
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelNorm, allTags, allTagsNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        const tagHits = allTagsNorm.map((t, i) => t.includes(q) ? allTags[i] : null).filter(Boolean);
+
+        if (labelMatch) { showLi(li, true); highlight(a, q); anyChildMatch = true; visibleItems++; }
+        else if (tagHits.length) { showLi(li, true); if (a) { highlight(a, ''); appendTagHint(a, tagHits[0]); } anyChildMatch = true; visibleItems++; matchedViaTags++; }
+        else { showLi(li, false); if (a) highlight(a, ''); }
+      });
+
+      highlight(summaryLink, '');
+      showSection(sec, anyChildMatch);
+      if (anyChildMatch) { sec.open = true; visibleSections++; }
+    });
+
+    updateStatus(visibleSections, visibleItems, qRaw, matchedViaTags);
+    persist(qRaw);
+    toggleClear(true);
+  };
+
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  clear?.addEventListener('click', () => { input.value = ''; input.focus(); applyFilter(''); });
+
+  // Keyboard: Ctrl/Cmd+K to focus, Esc to clear if focused
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) { e.preventDefault(); input.focus(); input.select(); }
+    if (e.key === 'Escape' && document.activeElement === input) { e.preventDefault(); clear?.click(); }
+  });
+
+  const last = restore();
+  if (last) { input.value = last; applyFilter(last); } else { toggleClear(false); }
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-powershell.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/normalize-whitespace/prism-normalize-whitespace.min.js"></script>
+
+<script>
+/* Normalize indentation/whitespace for Prism (keeps copied code clean) */
+if (window.Prism && Prism.plugins && Prism.plugins.NormalizeWhitespace) {
+  Prism.plugins.NormalizeWhitespace.setDefaults({
+    'remove-trailing': true,
+    'remove-indent': true,
+    'left-trim': true,
+    'right-trim': true
+  });
+}
+
+/* Auto-apply line numbers and ensure last line counts */
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('pre > code[class*="language-"]').forEach(code => {
+    const pre = code.parentElement;
+    pre.classList.add('line-numbers', 'codeblock');
+    if (!code.textContent.endsWith('\n')) {
+      code.textContent += '\n';
+    }
+  });
+
+  if (window.Prism && Prism.highlightAll) {
+    Prism.highlightAll();
+  }
+});
+</script>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0  0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

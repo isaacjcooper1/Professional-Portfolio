@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Case Study | TrueNAS Media Storage for Dockerized Plex | Isaac Cooper</title>
+  <meta name="description" content="Case study: Designing and configuring a TrueNAS (ZFS) server to store media for a Dockerized Plex stack—datasets, ACLs, shares, mounts, snapshots, and performance tuning." />
+
+  <meta property="og:title" content="Case Study | TrueNAS Media Storage for Dockerized Plex | Isaac Cooper" />
+  <meta property="og:description" content="ZFS architecture, SMB/NFS exports, Docker host mounts, snapshot policy, and operational hardening for a reliable home media platform." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/projects/Home_Lab/truenas-media-for-plex.html" />
+  <meta property="og:image" content="https://isaacjcooper1.github.io/assets/img/logo.png" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css">
+  
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+  
+  <link rel="stylesheet" href="assets/css/code-powershell.css" />
+</head>
+
+<body class="has-sidebar">
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+      <span>Isaac Cooper</span>
+    </a>
+
+    <nav aria-label="Primary">
+      <ul class="nav">
+
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+        <li class="theme-control">
+          <button id="theme-button"
+                  class="btn btn-ghost theme-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="theme-menu"
+                  title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input
+        id="toc-search-input"
+        type="search"
+        placeholder="Search projects, tags…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"></use></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html"><span class="toc-text">Homepage</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="header-portfolio.html#Certifications">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"></use></svg></span>
+              <span class="toc-text">Certifications</span>
+            </a></li>
+            <li><a class="toc-link" href="header-portfolio.html#contact">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"></use></svg></span>
+              <span class="toc-text">Contact</span>
+            </a></li>
+            <li><a class="toc-link" href="header-portfolio.html#about">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"></use></svg></span>
+              <span class="toc-text">About Me</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html"><span class="toc-text">Enterprise Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="enterprise-m365-tenant-migration.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"></use></svg></span>
+              <span class="toc-text">M365 Tenant Migration</span>
+            </a></li>
+            <li><a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"></use></svg></span>
+              <span class="toc-text">Cisco ISE Enforcement</span>
+            </a></li>
+            <li><a class="toc-link" href="enterprise-sharepoint-migration.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"></use></svg></span>
+              <span class="toc-text">SharePoint Migration</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html"><span class="toc-text">Home Lab Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="homelab-truenas-server.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"></use></svg></span>
+              <span class="toc-text">TrueNAS Server</span>
+            </a></li>
+            <li><a class="toc-link" href="homelab-pihole.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"></use></svg></span>
+              <span class="toc-text">Dockerized Pi‑Hole DNS Ad‑Blocker</span>
+            </a></li>
+            <li><a class="toc-link" href="homelab-plex.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"></use></svg></span>
+              <span class="toc-text">Dockerized Plex Media Server</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html"><span class="toc-text">Automation and Scripting Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="scripting-winrar.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span>
+              <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-vmware.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"></use></svg></span>
+              <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"></use></svg></span>
+              <span class="toc-text">Windows 11 Upgrade Preparation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-user-backup.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"></use></svg></span>
+              <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-HWID.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"></use></svg></span>
+              <span class="toc-text">Offline Autopilot HWID Capture</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-intune-device-health.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span>
+              <span class="toc-text">Offboarding Readiness Checker</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-cleanup.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span>
+              <span class="toc-text">Post‑Migration Remediation & Device Cleanup</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-orphan.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"></use></svg></span>
+              <span class="toc-text">Post‑Migration Orphan Remediation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-taskbar.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span>
+              <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-nic-profiles.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"></use></svg></span>
+              <span class="toc-text">Remove NIC Profiles & Enforce Wired 802.1X</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-802.1x.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span>
+              <span class="toc-text">Disable Wired 802.1X at Scale</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-portfolio.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"></use></svg></span>
+              <span class="toc-text">Personal Portfolio</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+<main>
+
+  <section class="hero">
+    <div class="container">
+      <h1>TrueNAS Media Storage for Dockerized Plex — Case Study</h1>
+
+      <p class="lead">
+        Architected a resilient <strong>TrueNAS (ZFS)</strong> storage backend purpose‑built to support a fully Dockerized <strong>Plex media stack</strong> including Radarr, Sonarr, Lidarr, Huntarr, Prowlarr, and qBittorrent. The design emphasizes a clean dataset hierarchy, predictable <strong>ACL and POSIX permission</strong> mapping, and consistent <strong>NFS/SMB exports</strong> mounted into the Docker host as a unified <code>/data</code> tree to ensure seamless ingest, post‑processing, and media scanning. Backed by ZFS features such as <strong>checksums, copy‑on‑write, snapshots, and S.M.A.R.T.‑driven health monitoring</strong>, the solution provides durability, high‑throughput streaming performance, and a stable foundation for long‑term media automation workflows.
+      </p>
+
+      <div class="pill-list" role="list" aria-label="Tech stack & tags">
+        <li>TrueNAS Core/Scale</li>
+        <li>ZFS (RAIDZ/RAIDZ2)</li>
+        <li>SMB / NFS</li>
+        <li>Snapshots & Replication</li>
+        <li>ACLs & Permissions</li>
+        <li>Docker Host Mounts</li>
+        <li>S.M.A.R.T. & Alerts</li>
+        <li>Performance Tuning</li>
+      </div>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#automationScript">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="overview" class="section">
+    <div class="container narrow">
+
+      <h2>Overview</h2>
+      <p>
+        The Plex stack thrives when the storage layer is consistent, predictable, and durable.
+        This design uses TrueNAS + ZFS datasets to store <code>Movies</code>, <code>TV</code>, <code>Music</code>, and <code>Downloads</code>,
+        exported to the Docker host over NFS or SMB and mounted as a single <code>/data</code> tree for all containers.
+        ZFS snapshots provide rapid rollback; replication and S.M.A.R.T. monitoring enhance resilience.
+      </p>
+
+      <div class="grid two">
+        <div>
+          <h3>Objectives & Success Criteria</h3>
+          <ul>
+            <li>Resilient ZFS pool with clean dataset hierarchy (media vs. downloads).</li>
+            <li>Unified mount path on Docker host (<code>/mnt/media</code> → <code>/data</code> in containers).</li>
+            <li>Correct ACLs/ownership to avoid move/rename permission failures.</li>
+            <li>Automated snapshots and alerting for quick recovery.</li>
+            <li>Throughput sufficient for 4K direct play and multiple concurrent streams.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>Environment & Dependencies</h3>
+          <ul class="pill-list">
+            <li>TrueNAS (CORE or SCALE)</li>
+            <li>ZFS pool: e.g., 6–8 HDDs (RAIDZ2)</li>
+            <li>NIC: 2.5/10 GbE preferred</li>
+            <li>Docker host (Ubuntu/Debian)</li>
+            <li>Network: low-latency LAN</li>
+            <li>Backups/Replication target (optional)</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="architecture" class="section alt">
+    <div class="container">
+      <h2>Architecture & Flow</h2>
+
+      <p>
+        The Docker host mounts TrueNAS exports and re-shares them into containers at <code>/data</code>.
+        qBittorrent writes to <code>/data/downloads</code>, Arr apps import/rename into <code>/data/media</code>,
+        and Plex scans <code>/data/media</code> for libraries. ZFS on TrueNAS handles integrity, snapshots, and performance tiers.
+      </p>
+
+      <style>
+        .diagram { color: var(--text); }
+        [data-theme="dark"] .diagram { color: var(--text); }
+        @media (prefers-color-scheme: dark) {
+          :root:not([data-theme]) .diagram { color: var(--text); }
+        }
+        .diagram .box { fill: #dce6f2; stroke: currentColor; vector-effect: non-scaling-stroke; }
+        [data-theme="dark"] .diagram .box { fill: #1f2937; stroke: currentColor; }
+        .diagram .arrow { stroke: currentColor; stroke-width:3; marker-end: url(#arrowhead4); vector-effect: non-scaling-stroke; }
+        .diagram .label, .diagram .caption { fill: currentColor; }
+      </style>
+
+      <article class="card" style="padding:1.5rem;">
+        <div class="diagram" style="width:100%; overflow:auto;">
+          <svg viewBox="0 0 2100 520" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; height:auto;">
+            <defs>
+              <marker id="arrowhead4" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+                <polygon points="0 0, 10 5, 0 10" fill="currentColor"/>
+              </marker>
+            </defs>
+
+            <style>
+              .box { stroke-width:2; rx:10; ry:10; }
+              .label { font-family: Segoe UI, Arial; font-size:22px; text-anchor:middle; dominant-baseline:middle; }
+              .caption { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; }
+            </style>
+
+            <rect class="box" x="40" y="40" width="360" height="120" />
+            <text class="label" x="220" y="100">TrueNAS (ZFS Pool: tank)</text>
+
+            <rect class="box" x="40" y="180" width="360" height="120" />
+            <text class="label" x="220" y="240">tank/media/{Movies,TV,Music} • tank/downloads</text>
+
+            <line class="arrow" x1="400" y1="100" x2="480" y2="100"/>
+            <text class="label" x="440" y="80">NFS/SMB Export</text>
+
+            <rect class="box" x="480" y="40" width="400" height="120" />
+            <text class="label" x="680" y="100">Docker Host (Ubuntu)</text>
+
+            <rect class="box" x="480" y="180" width="400" height="120" />
+            <text class="label" x="680" y="240">/mnt/media → /data (containers)</text>
+
+            <line class="arrow" x1="880" y1="100" x2="1120" y2="100"/>
+
+            <rect class="box" x="1120" y="40" width="860" height="120" />
+            <text class="label" x="1550" y="100">Plex • Radarr • Sonarr • Lidarr • Huntarr • Prowlarr • qBittorrent</text>
+
+            <rect class="box" x="1120" y="180" width="420" height="120" />
+            <text class="label" x="1330" y="240">/data/downloads (qB save)</text>
+
+            <rect class="box" x="1560" y="180" width="420" height="120" />
+            <text class="label" x="1770" y="240">/data/media (Arr import → Plex scan)</text>
+
+            <text x="1050" y="420" class="caption">
+              Trust Boundaries: Storage (TrueNAS) • Transport (NFS/SMB over LAN) • Application (Docker host & containers)
+            </text>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="implementation" class="section">
+    <div class="container">
+      <h2>Implementation Details</h2>
+
+      <ol class="step-list">
+        <li>
+          <strong>Phase 1 — ZFS Pool & Dataset Strategy</strong>
+          <ul>
+            <li>Pool layout: e.g., <em>RAIDZ2</em> for balanced capacity + redundancy (media is large, mostly sequential).</li>
+            <li>Datasets (inherit from pool unless noted):
+              <ul>
+                <li><code>tank/media/Movies</code> (recordsize=1M, atime=off, compression=lz4)</li>
+                <li><code>tank/media/TV</code> (same)</li>
+                <li><code>tank/media/Music</code> (recordsize=128K–1M, atime=off, compression=lz4)</li>
+                <li><code>tank/downloads</code> (<em>optional</em> <code>sync=disabled</code> for faster ingest; atime=off)</li>
+              </ul>
+            </li>
+            <li>Optional devices: SLOG (sync writes) and L2ARC (read cache) are generally <em>not</em> needed for a media workload unless you have specific mixed-use needs.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 2 — Permissions & ACLs</strong>
+          <ul>
+            <li>Create a service user on TrueNAS, e.g., <code>media:media</code> with UID/GID matching Docker host’s <code>PUID/PGID</code> (commonly 1000:1000).</li>
+            <li>Set dataset ownership to <code>media:media</code>, inherit to children; use POSIX mode bits (e.g., 775/664) or NFSv4 ACLs.</li>
+            <li>Ensure Arr/qBittorrent can write to <code>downloads</code> and move/rename into <code>media</code>.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 3 — Export Protocol (SMB vs. NFS)</strong>
+          <ul>
+            <li><em>NFS (recommended for Linux Docker host):</em> lower overhead, great for large sequential IO. Use NFSv4.1, enable <code>mapall</code> to <code>media:media</code> or configure idmapping.</li>
+            <li><em>SMB:</em> useful for Windows clients and ad‑hoc management. If your Docker host is Linux, prefer NFS for the mount feeding containers.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 4 — Docker Host Mounts</strong>
+          <ul>
+            <li>Create <code>/mnt/media</code> on the Docker host; mount TrueNAS exports there (NFS or SMB).</li>
+            <li>Map the mount into containers as <code>/data</code> to keep paths consistent across the stack.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 5 — Snapshots, Replication, & Monitoring</strong>
+          <ul>
+            <li>Snapshot policy: e.g., hourly for 24h, daily for 7–14 days, weekly for 4–8 weeks (tune for your capacity).</li>
+            <li>Replicate to another pool/system (optional) for DR; send incremental ZFS snapshots.</li>
+            <li>Enable S.M.A.R.T. tests (short daily, long monthly) and email/Slack alerts.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="automationScript" class="section alt">
+    <div class="container">
+      <h2>Automation & Scripts</h2>
+
+      <div class="grid two">
+        <article class="card">
+          <h3>TrueNAS — NFS Export (Concept)</h3>
+          <p>In the TrueNAS UI:</p>
+          <ol>
+            <li>Create NFS share for <code>/mnt/tank/media</code> and <code>/mnt/tank/downloads</code> (or share <code>/mnt/tank</code> with subdirs).</li>
+            <li>Map all users to <code>media:media</code> (<em>Mapall User/Group</em>) or configure NFSv4 idmapping to match UID/GID 1000:1000.</li>
+            <li>Restrict to your Docker host’s IP/subnet. Enable NFSv4 and set <em>Privileged Port</em> if your environment requires it.</li>
+          </ol>
+
+          <h4 style="margin-top:1rem;">Docker Host — NFS Mount via <code>/etc/fstab</code></h4>
+<pre><code class="language-bash"># Create mount points
+sudo mkdir -p /mnt/media
+
+# /etc/fstab entry (replace <truenas-ip> with your NAS IP)
+# Using NFSv4.1 with minor performance-friendly options
+<truenas-ip>:/mnt/tank /mnt/media nfs4 rw,noatime,nofail,x-systemd.automount,x-systemd.idle-timeout=600,_netdev 0 0
+
+# Apply
+sudo systemctl daemon-reload
+sudo mount -a
+</code></pre>
+
+          <h4 style="margin-top:1rem;">Alternative: Systemd Mount Units</h4>
+<pre><code class="language-bash"># /etc/systemd/system/mnt-media.mount
+[Unit]
+Description=Media mount from TrueNAS
+After=network-online.target
+Wants=network-online.target
+
+[Mount]
+What=<truenas-ip>:/mnt/tank
+Where=/mnt/media
+Type=nfs4
+Options=rw,noatime,_netdev
+
+[Install]
+WantedBy=multi-user.target
+
+# Enable
+sudo systemctl enable --now mnt-media.mount
+</code></pre>
+
+          <h4 style="margin-top:1rem;">SMB Mount (if needed)</h4>
+<pre><code class="language-bash"># Create credentials file
+sudo bash -c 'cat >/root/.smb-media-cred <<EOF
+username=media
+password=<password>
+domain=WORKGROUP
+EOF'
+sudo chmod 600 /root/.smb-media-cred
+
+# /etc/fstab (SMB)
+# //<truenas-ip>/media /mnt/media cifs credentials=/root/.smb-media-cred,iocharset=utf8,vers=3.1.1,uid=1000,gid=1000,file_mode=0664,dir_mode=0775,_netdev,nofail 0 0
+</code></pre>
+        </article>
+
+        <article class="card">
+          <h3>Docker Compose — Use the Mounted Path</h3>
+          <p>Assuming your Docker host has TrueNAS mounted at <code>/mnt/media</code>, map it into the stack as <code>/data</code>:</p>
+<pre><code class="language-yaml">version: "3.9"
+
+name: media-stack
+services:
+  plex:
+    image: lscr.io/linuxserver/plex:latest
+    container_name: plex
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Chicago
+    volumes:
+      - /srv/docker/plex:/config
+      - /mnt/media:/data
+    ports:
+      - "32400:32400"
+    networks: [media-net]
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment: [PUID=1000, PGID=1000, TZ=America/Chicago]
+    volumes:
+      - /srv/docker/radarr:/config
+      - /mnt/media:/data
+    ports: ["7878:7878"]
+    networks: [media-net]
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment: [PUID=1000, PGID=1000, TZ=America/Chicago]
+    volumes:
+      - /srv/docker/sonarr:/config
+      - /mnt/media:/data
+    ports: ["8989:8989"]
+    networks: [media-net]
+    restart: unless-stopped
+
+  lidarr:
+    image: lscr.io/linuxserver/lidarr:latest
+    container_name: lidarr
+    environment: [PUID=1000, PGID=1000, TZ=America/Chicago]
+    volumes:
+      - /srv/docker/lidarr:/config
+      - /mnt/media:/data
+    ports: ["8686:8686"]
+    networks: [media-net]
+    restart: unless-stopped
+
+  huntarr:
+    image: ghcr.io/your-namespace/huntarr:latest
+    container_name: huntarr
+    environment: [PUID=1000, PGID=1000, TZ=America/Chicago]
+    volumes:
+      - /srv/docker/huntarr:/config
+      - /mnt/media:/data
+    networks: [media-net]
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment: [PUID=1000, PGID=1000, TZ=America/Chicago]
+    volumes:
+      - /srv/docker/prowlarr:/config
+    ports: ["9696:9696"]
+    networks: [media-net]
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Chicago
+      - WEBUI_PORT=8080
+    volumes:
+      - /srv/docker/qbittorrent:/config
+      - /mnt/media:/data
+    ports:
+      - "8080:8080"
+      - "6881:6881"
+      - "6881:6881/udp"
+    networks: [media-net]
+    restart: unless-stopped
+
+networks:
+  media-net:
+    name: media-net
+    driver: bridge
+</code></pre>
+
+          <h4 style="margin-top:1rem;">Consistency Checklist</h4>
+          <ul>
+            <li>qBittorrent save path: <code>/data/downloads</code></li>
+            <li>Arr root folders: <code>/data/media/Movies</code>, <code>/data/media/TV</code>, <code>/data/media/Music</code></li>
+            <li>Plex libraries: same <code>/data/media/*</code> paths</li>
+            <li>All containers use the same <code>/data</code> tree (no path translation required)</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="results" class="section">
+    <div class="container">
+      <h2>Results & Metrics</h2>
+
+      <div class="grid cards">
+        <article class="card">
+          <h3>Outcomes</h3>
+          <ul>
+            <li>Stable media storage with quick recovery via snapshots and dataset‑level rollback.</li>
+            <li>Consistent pathing eliminates import/move issues and Plex scanner misses.</li>
+            <li>Throughput suitable for multiple streams and fast post‑processing.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Validation</h3>
+          <ul>
+            <li>NFS/SMB mounts persist across reboots (<code>systemd</code> mount and <code>_netdev</code> safeguards).</li>
+            <li>Arr can move/rename from <code>/data/downloads</code> → <code>/data/media</code> without permission errors.</li>
+            <li>Plex library scans reflect new imports within expected intervals.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Operational Impact</h3>
+          <ul>
+            <li>Reduced manual intervention; streamlined maintenance and upgrades.</li>
+            <li>Predictable storage behavior under load; simplified troubleshooting.</li>
+            <li>Clear separation of concerns: storage (TrueNAS) vs. compute/orchestration (Docker host).</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="lessons" class="section alt">
+    <div class="container">
+      <h2>Challenges & Lessons Learned</h2>
+      <ul>
+        <li><strong>Permissions alignment:</strong> Match UID/GID between TrueNAS and Docker host to avoid "permission denied" on moves/renames.</li>
+        <li><strong>Mount reliability:</strong> Use <code>_netdev</code>, <code>x-systemd.automount</code>, and timeouts to keep mounts healthy during reboots.</li>
+        <li><strong>Recordsize & atime:</strong> Media datasets benefit from <code>recordsize=1M</code> and <code>atime=off</code> for sequential reads.</li>
+        <li><strong>Downloads tuning:</strong> Consider <code>sync=disabled</code> on <code>downloads</code> for throughput (understanding power‑loss tradeoffs).</li>
+      </ul>
+
+      <h3>Security & Operational Considerations</h3>
+      <ul>
+        <li>Restrict exports to the Docker host subnet/IP; avoid world‑writable shares.</li>
+        <li>Enable S.M.A.R.T. testing and email/Slack alerts for disk health changes.</li>
+        <li>Validate snapshot/replication schedules vs. retention and capacity planning.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="next-steps" class="section">
+    <div class="container">
+      <h2>Next Steps & Enhancements</h2>
+      <ul>
+        <li>Add a <strong>replication target</strong> (second TrueNAS or external ZFS) for DR copies.</li>
+        <li>Enable <strong>10 GbE</strong> between NAS and Docker host for even faster ingest and scanning.</li>
+        <li>Implement <strong>monitoring</strong> (TrueNAS reporting, Prometheus exporters, dashboards).</li>
+        <li>Optionally expose a read‑only SMB share for household clients while keeping Arr/qB write access.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="resources" class="section alt">
+    <div class="container">
+      <h2>Resources & Links</h2>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="full-list-home-lab.html">Home Lab Overview</a>
+          <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+          <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">Scripting Repository</a>
+          <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=TrueNAS%20Media%20Storage%20Case%20Study">Email</a>
+          <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+  (() => {
+    const storageKey = 'theme';
+    const docEl = document.documentElement;
+
+    const btn = document.getElementById('theme-button');
+    const label = document.getElementById('theme-button-label');
+    const menu = document.getElementById('theme-menu');
+    const options = menu?.querySelectorAll('.theme-option');
+
+    if (!btn || !menu || !options?.length) return;
+
+    const mql = window.matchMedia('(prefers-color-scheme: dark)');
+    const getSystem = () => (mql.matches ? 'dark' : 'light');
+    const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+    function apply(mode) {
+      if (mode === 'light' || mode === 'dark') {
+        docEl.setAttribute('data-theme', mode);
+      } else {
+        docEl.removeAttribute('data-theme');
+      }
+      const effective = (mode === 'auto') ? getSystem() : mode;
+      docEl.style.colorScheme = effective;
+
+      label.textContent = mode[0].toUpperCase() + mode.slice(1);
+      options.forEach(opt => {
+        const checked = (opt.dataset.value === mode);
+        opt.setAttribute('aria-checked', String(checked));
+      });
+    }
+
+    apply(getMode());
+
+    mql.addEventListener?.('change', () => {
+      if (getMode() === 'auto') apply('auto');
+    });
+
+    function openMenu() {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      const current = menu.querySelector('.theme-option[aria-checked="true"]');
+      (current || options[0]).focus();
+    }
+
+    function closeMenu() {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.hidden ? openMenu() : closeMenu();
+    });
+
+    function selectValue(value) {
+      localStorage.setItem(storageKey, value);
+      apply(value);
+      closeMenu();
+    }
+
+    options.forEach(opt => {
+      opt.addEventListener('click', () => selectValue(opt.dataset.value));
+    });
+
+    menu.addEventListener('keydown', (e) => {
+      const items = Array.from(options);
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && idx > -1) {
+        e.preventDefault();
+        const next = e.key === 'ArrowDown'
+          ? (idx + 1) % items.length
+          : (idx - 1 + items.length) % items.length;
+        items[next].focus();
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const val = document.activeElement?.dataset?.value;
+        if (val) selectValue(val);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+        closeMenu();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!menu.hidden && e.key === 'Tab') closeMenu();
+    });
+  })();
+</script>
+
+<script>
+(() => {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/header-portfolio.html')) ||
+      (candidate.endsWith('/header-portfolio.html') && path === candidate.replace('/header-portfolio.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle (only if you choose to show the button on small screens)
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    // reveal button only on mobile to avoid layout noise
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Close when clicking outside (mobile only)
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+<script>
+(() => {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('#site-sidebar details.toc-section').forEach(sec => { sec.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const sidebar = document.getElementById('site-sidebar'); if (!sidebar) return;
+  const input  = sidebar.querySelector('#toc-search-input');
+  const clear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&','<':'<','>':'>','"':'"'}[c]));
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const index = sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const summaryTextEl = summaryLink?.querySelector('.toc-text') || summaryLink;
+    const sectionTitle = (summaryTextEl?.textContent || '').trim();
+    if (summaryTextEl && !summaryTextEl.dataset.labelOriginal) summaryTextEl.dataset.labelOriginal = sectionTitle;
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const labelEl = a?.querySelector('.toc-text') || a;
+      const label = (labelEl?.textContent || '').trim();
+      if (labelEl && !labelEl.dataset.labelOriginal) labelEl.dataset.labelOriginal = label;
+      return { li, a, labelEl, label, labelNorm: normalize(label) };
+    });
+
+    return { sec, summaryTextEl, sectionTitleNorm: normalize(sectionTitle), items };
+  });
+
+  const updateStatus = (visibleSections, visibleItems, q) => {
+    if (!status) return; if (!q) { status.textContent = ''; return; }
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+  };
+  const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim(); const q = normalize(qRaw);
+
+    // Reset labels
+    index.forEach(({summaryTextEl, items}) => {
+      if (summaryTextEl && summaryTextEl.dataset.labelOriginal) summaryTextEl.textContent = summaryTextEl.dataset.labelOriginal;
+      items.forEach(({labelEl}) => { if (labelEl && labelEl.dataset.labelOriginal) labelEl.textContent = labelEl.dataset.labelOriginal; });
+    });
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) { updateStatus(sections.length, childLis.length, ''); sessionStorage.setItem('tocQuery',''); toggleClear(false); return; }
+
+    let visibleSections = 0, visibleItems = 0;
+    index.forEach(({sec, summaryTextEl, sectionTitleNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+      if (sectionTitleMatch) {
+        items.forEach(({li, labelEl}) => { showLi(li, true); if (labelEl) labelEl.textContent = labelEl.dataset.labelOriginal || labelEl.textContent; visibleItems++; });
+        showSection(sec, true); sec.open = true; visibleSections++; return;
+      }
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelEl, labelNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        if (labelMatch) {
+          showLi(li, true);
+          const original = labelEl?.dataset.labelOriginal || labelEl?.textContent || '';
+          const i = labelNorm.indexOf(q);
+          if (labelEl && i > -1) {
+            const before = original.slice(0, i);
+            const hit = original.slice(i, i + q.length);
+            const after = original.slice(i + q.length);
+            labelEl.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+          }
+          anyChildMatch = true; visibleItems++;
+        } else {
+          showLi(li, false);
+          if (labelEl) labelEl.textContent = labelEl.dataset.labelOriginal || labelEl.textContent;
+        }
+      });
+      showSection(sec, anyChildMatch); if (anyChildMatch) { sec.open = true; visibleSections++; }
+    });
+
+    updateStatus(
+      Array.from(document.querySelectorAll('.toc-section:not([hidden])')).length,
+      Array.from(document.querySelectorAll('.toc-group > li:not([hidden])')).length,
+      qRaw
+    );
+    sessionStorage.setItem('tocQuery', qRaw); toggleClear(true);
+  };
+
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  clear?.addEventListener('click', () => { input.value=''; input.focus(); applyFilter(''); });
+
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) { e.preventDefault(); input.focus(); input.select(); }
+    if (e.key === 'Escape' && document.activeElement === input) { e.preventDefault(); clear?.click(); }
+  });
+
+  const last = (sessionStorage.getItem('tocQuery') || ''); if (last) { input.value = last; applyFilter(last); } else { toggleClear(false); }
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-powershell.min.js"></script>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0 0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

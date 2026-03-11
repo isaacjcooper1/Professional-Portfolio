@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>Case Study | M365 Tenant Migration | Isaac Cooper</title>
+  <meta content="Case study detailing a multi-tenant Microsoft 365 migration led by Isaac Cooper, consolidating two Entra ID tenants into a unified, secure, scalable environment." name="description"/>
+
+  <meta content="Case Study | M365 Tenant Migration | Isaac Cooper" property="og:title"/>
+  <meta content="Implementation, architecture, collaboration, results, and lessons learned from a full-scale M365 tenant consolidation." property="og:description"/>
+  <meta content="article" property="og:type"/>
+  <meta content="https://isaacjcooper1.github.io/projects/Enterprise_Projects/m365-tenant-migration.html" property="og:url"/>
+  <meta content="https://isaacjcooper1.github.io/assets/img/logo.png" property="og:image"/>
+
+  <link href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css" rel="stylesheet"/>
+
+  <link href="assets/css/styles.css" rel="stylesheet"/>
+  <link href="assets/img/logo.svg" rel="icon" type="image/svg+xml"/>
+
+  <link href="assets/css/code-powershell.css" rel="stylesheet"/>
+
+  <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.css" rel="stylesheet"/>
+
+  <style>
+    
+    pre[class*="language-"],
+    pre.codeblock {
+      background: var(--code-bg);
+      color: var(--code-text);        
+      border: 1px solid var(--code-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: none;
+    }
+    
+    pre[class*="language-"] code,
+    pre.codeblock code {
+      display: block;
+      color: var(--code-text);        
+      max-height: 450px;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    pre.line-numbers { position: relative; padding-left: 3.25em; }
+    pre.line-numbers .line-numbers-rows { border-right: 1px solid var(--code-border); }
+    pre.line-numbers .line-numbers-rows > span:before {
+      color: color-mix(in srgb, var(--muted) 80%, transparent);
+    }
+
+    .prism-toolbar { opacity: 1; gap: 8px; }
+    .prism-toolbar a, .prism-toolbar button {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+    .prism-toolbar a:hover, .prism-toolbar button:hover {
+      border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+      color: var(--brand);
+    }
+
+    code[class*="language-"], pre[class*="language-"] { color: var(--code-text); }
+    .token { color: var(--code-text); }
+    .namespace { opacity: .8; }
+
+    .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #6b7280; }
+    .token.punctuation { color: color-mix(in srgb, var(--text) 80%, transparent); }
+    .token.operator   { color: #2563eb; }
+    .token.boolean    { color: #d97706; }
+    .token.number     { color: #db2777; }
+    .token.string     { color: #059669; }
+    .token.regex      { color: #059669; }
+    .token.url        { color: #2563eb; text-decoration: underline dotted; }
+    .token.entity     { color: #2563eb; }
+    .token.symbol     { color: #e11d48; }
+
+    .token.keyword       { color: #0a66c2; font-weight: 700; } 
+    .token.function      { color: #0ea5e9; font-weight: 600; }
+    .token.variable      { color: #e11d48; }                   
+    .token.parameter     { color: #9333ea; }                   
+    .token.property      { color: #0ea5e9; }
+    .token.class-name    { color: #16a34a; font-weight: 600; } 
+    .token.builtin       { color: #22c55e; }
+    .token.constant      { color: #f43f5e; }
+    .token.important     { color: #f97316; font-weight: 700; }
+    .token.tag, .token.selector, .token.attr-name { color: #0ea5e9; }
+
+    html[data-theme="dark"] .token.comment { color: #9aa4b2; }
+    html[data-theme="dark"] .token.keyword { color: #79a8e8; }
+    html[data-theme="dark"] .token.operator{ color: #93b4ff; }
+    html[data-theme="dark"] .token.string  { color: #7bdcb5; }
+    html[data-theme="dark"] .token.number  { color: #f472b6; }
+    html[data-theme="dark"] .token.boolean { color: #f59e0b; }
+    html[data-theme="dark"] .token.function{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.variable{ color: #fb7185; }
+    html[data-theme="dark"] .token.parameter{ color: #c4b5fd; }
+    html[data-theme="dark"] .token.property{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.class-name { color: #86efac; }
+    html[data-theme="dark"] .token.builtin { color: #a7f3d0; }
+    html[data-theme="dark"] pre[class*="language-"],
+    html[data-theme="dark"] pre.codeblock {
+      background: var(--code-bg);
+      border-color: var(--code-border);
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .prism-toolbar a, .prism-toolbar button { transition: none !important; }
+    }
+  </style>
+</head>
+<body class="has-sidebar">
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true"/>
+      <span>Isaac Cooper</span>
+    </a>
+
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact">Contact</a></li>
+
+        <li class="theme-control">
+          <button id="theme-button" class="btn btn-ghost theme-button" type="button"
+                  aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+          <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+</header>
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true"/>
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input id="toc-search-input" type="search" placeholder="Search projects, tags…" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-describedby="toc-search-status"/>
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"></use></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html"><span class="toc-text">Homepage</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="header-portfolio.html#Certifications">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"></use></svg></span>
+              <span class="toc-text">Certifications</span>
+            </a></li>
+            <li><a class="toc-link" href="header-portfolio.html#contact">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"></use></svg></span>
+              <span class="toc-text">Contact</span>
+            </a></li>
+            <li><a class="toc-link" href="header-portfolio.html#about">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"></use></svg></span>
+              <span class="toc-text">About Me</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html"><span class="toc-text">Enterprise Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" aria-current="page" href="enterprise-m365-tenant-migration.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"></use></svg></span>
+              <span class="toc-text">M365 Tenant Migration</span>
+            </a></li>
+            <li><a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"></use></svg></span>
+              <span class="toc-text">Cisco ISE Enforcement</span>
+            </a></li>
+            <li><a class="toc-link" href="enterprise-sharepoint-migration.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"></use></svg></span>
+              <span class="toc-text">SharePoint Migration</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html"><span class="toc-text">Home Lab Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="homelab-truenas-server.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"></use></svg></span>
+              <span class="toc-text">TrueNAS Server</span>
+            </a></li>
+            <li><a class="toc-link" href="homelab-pihole.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"></use></svg></span>
+              <span class="toc-text">Dockerized Pi‑Hole DNS Ad‑Blocker</span>
+            </a></li>
+            <li><a class="toc-link" href="homelab-plex.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"></use></svg></span>
+              <span class="toc-text">Dockerized Plex Media Server</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"></use></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html"><span class="toc-text">Automation and Scripting Projects</span></a>
+          </summary>
+          <ul class="toc-group">
+            <li><a class="toc-link" href="scripting-winrar.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span>
+              <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-vmware.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"></use></svg></span>
+              <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"></use></svg></span>
+              <span class="toc-text">Windows 11 Upgrade Preparation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-user-backup.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"></use></svg></span>
+              <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-HWID.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"></use></svg></span>
+              <span class="toc-text">Offline Autopilot HWID Capture</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-intune-device-health.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"></use></svg></span>
+              <span class="toc-text">Offboarding Readiness Checker</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-cleanup.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"></use></svg></span>
+              <span class="toc-text">Post‑Migration Remediation & Device Cleanup</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-orphan.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"></use></svg></span>
+              <span class="toc-text">Post‑Migration Orphan Remediation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-migration-taskbar.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"></use></svg></span>
+              <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-nic-profiles.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"></use></svg></span>
+              <span class="toc-text">Remove NIC Profiles & Enforce Wired 802.1X</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-802.1x.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"></use></svg></span>
+              <span class="toc-text">Disable Wired 802.1X at Scale</span>
+            </a></li>
+            <li><a class="toc-link" href="scripting-portfolio.html">
+              <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"></use></svg></span>
+              <span class="toc-text">Personal Portfolio</span>
+            </a></li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+<main>
+
+  <section class="hero">
+    <div class="container">
+      <h1>M365 Tenant Migration — Case Study</h1>
+      <p class="lead">
+        Directed the end‑to‑end consolidation of <strong>multi‑tenant Microsoft 365 and Entra ID environments</strong>, orchestrating identity harmonization, domain transfer, staged mailbox and SharePoint migrations, Teams coexistence, and device compliance realignment. Integrated <strong>Conditional Access, MFA, authentication strengths, retention policies, and Intune governance</strong> into a single unified tenant while maintaining coexistence and mail flow continuity throughout the project. The migration established a consistent security posture, eliminated duplicate configurations, and delivered a hardened, future‑ready <strong>M365 cloud architecture</strong> that supports scalable collaboration and lifecycle automation.
+      </p>
+
+      <div aria-label="Tech stack & tags" class="pill-list" role="list">
+        <li>M365</li>
+        <li>Entra ID</li>
+        <li>Exchange Online</li>
+        <li>Teams & SharePoint</li>
+        <li>Identity Architecture</li>
+        <li>PowerShell Automation</li>
+        <li>DNS & Domain Transfer</li>
+        <li>Intune / Endpoint Management</li>
+      </div>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#automationScript">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="overview">
+    <div class="container narrow">
+      <h2>Overview</h2>
+      <p>
+        The organization operated across two separate Microsoft 365 tenants, each with independent
+        identities, mail systems, SharePoint sites, Teams configurations, and device management baselines.
+        This fragmentation caused collaboration gaps, duplicated administrative overhead, inconsistent
+        security controls, and increased licensing costs.
+      </p>
+      <p>
+        This project unified the environments into a single, scalable M365 tenant — consolidating identity,
+        mail, files, Teams, and device management under one governance model, significantly strengthening
+        security, reducing operational complexity, and enabling organization‑wide collaboration.
+      </p>
+
+      <div class="grid two">
+        <div>
+          <h3>Objectives & Success Criteria</h3>
+          <ul>
+            <li>Consolidate two Microsoft 365 tenants into a unified identity and collaboration platform.</li>
+            <li>Preserve mail flow, Teams/SharePoint functionality, and user access during cutover.</li>
+            <li>Standardize Conditional Access, MFA, and compliance policies.</li>
+            <li>Minimize downtime and user disruption.</li>
+            <li>Reduce licensing and administrative overhead.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Environment & Dependencies</h3>
+          <ul class="pill-list">
+            <li>Exchange Online</li>
+            <li>Entra ID (Azure AD)</li>
+            <li>SharePoint & OneDrive</li>
+            <li>Teams</li>
+            <li>Intune / Device Compliance</li>
+            <li>PowerShell / Graph API</li>
+            <li>DNS + Domain Registrar Access</li>
+            <li>3rd‑party Archive/Backup Systems</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <div>
+          <h3>Timeline (Representative)</h3>
+          <ul>
+            <li>Discovery — Inventory identity, mail, apps, collaboration, and device workloads.</li>
+            <li>Pilot — Validate mailbox moves, OneDrive migrations, Teams coexistence, domain prep.</li>
+            <li>Migration Waves — Mailboxes, SharePoint sites, Teams spaces, and devices.</li>
+            <li>Cutover — Domain transfer, DNS updates, final delta syncs.</li>
+            <li>Stabilization — Policy alignment, cleanup, documentation.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Stakeholders & Roles</h3>
+          <ul>
+            <li>Project Lead: Isaac Cooper (Identity, endpoint, and user experience lead)</li>
+            <li>Microsoft FastTrack & Partner Engineering</li>
+            <li>Messaging / Collaboration teams</li>
+            <li>Security & Compliance teams</li>
+            <li>Networking (DNS & mail routing)</li>
+            <li>Executive Sponsors / Business Unit Champions</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="architecture">
+    <div class="container">
+      <h2>Architecture & Flow</h2>
+      <p>
+        High‑level flow: discovery → domain readiness → coexistence → staged migrations → domain transfer →
+        validation → decommission. Trust boundaries included identity federation, Conditional Access,
+        device compliance, cross‑tenant policies, authentication strengths, and email routing.
+      </p>
+
+      <style>
+        .diagram { color: var(--text); }
+        [data-theme="dark"] .diagram { color: var(--text); }
+        @media (prefers-color-scheme: dark) {
+          :root:not([data-theme]) .diagram { color: var(--text); }
+        }
+        .diagram .box { fill: #dce6f2; stroke: currentColor; vector-effect: non-scaling-stroke; }
+        [data-theme="dark"] .diagram .box { fill: #1f2937; stroke: currentColor; }
+        .diagram .arrow { stroke: currentColor; stroke-width:3; marker-end: url(#arrowhead); vector-effect: non-scaling-stroke; }
+        .diagram .label, .diagram .caption { fill: currentColor; }
+      </style>
+
+      <article class="card" style="padding:1.5rem;">
+        <div class="diagram" style="width:100%; overflow:auto;">
+          <svg style="max-width:100%; height:auto;" viewBox="0 0 2000 260" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrowhead" markerHeight="12" markerWidth="12" orient="auto" refX="10" refY="5">
+                <polygon fill="currentColor" points="0 0, 10 5, 0 10"></polygon>
+              </marker>
+            </defs>
+            <style>
+              .box { stroke-width:2; rx:10; ry:10; }
+              .label { font-family: Segoe UI, Arial; font-size:22px; text-anchor:middle; dominant-baseline:middle; }
+              .caption { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; }
+            </style>
+
+            <rect class="box" x="40" y="60" width="200" height="120"></rect>
+            <text class="label" x="140" y="120">Discovery</text>
+            <line class="arrow" x1="240" y1="120" x2="290" y2="120"></line>
+
+            <rect class="box" x="290" y="60" width="240" height="120"></rect>
+            <text class="label" x="410" y="120">Coexistence Setup</text>
+            <line class="arrow" x1="530" y1="120" x2="580" y2="120"></line>
+
+            <rect class="box" x="580" y="60" width="260" height="120"></rect>
+            <text class="label" x="710" y="120">Migration Waves</text>
+            <line class="arrow" x1="840" y1="120" x2="890" y2="120"></line>
+
+            <rect class="box" x="890" y="60" width="260" height="120"></rect>
+            <text class="label" x="1020" y="120">Domain Transfer</text>
+            <line class="arrow" x1="1150" y1="120" x2="1200" y2="120"></line>
+
+            <rect class="box" x="1200" y="60" width="260" height="120"></rect>
+            <text class="label" x="1330" y="120">Cutover Validation</text>
+            <line class="arrow" x1="1460" y1="120" x2="1510" y2="120"></line>
+
+            <rect class="box" x="1510" y="60" width="260" height="120"></rect>
+            <text class="label" x="1640" y="120">Stabilization</text>
+
+            <text class="caption" x="1000" y="220">
+              Trust Boundaries: Identity Federation • Conditional Access • Email Routing • Device Compliance
+            </text>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="implementation">
+    <div class="container">
+      <h2>Implementation Details</h2>
+      <ol class="step-list">
+        <li>
+          <strong>Phase 1 — Discovery & Readiness</strong>
+          <ul>
+            <li>Enumerated users, groups, domains, service principals, and licenses across both tenants.</li>
+            <li>Inventoried mailboxes, Teams, SharePoint sites, OneDrive usage, external shares, and retention labels.</li>
+            <li>Evaluated Conditional Access, MFA enforcement, authentication strengths, custom roles, and admin scopes.</li>
+            <li>Assessed Intune/AAD device trust relationships and app protection policies.</li>
+            <li>Built migration runbooks and communication plans aligned with business readiness.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Phase 2 — Coexistence Setup</strong>
+          <ul>
+            <li>Configured cross‑tenant collaboration settings for early user testing.</li>
+            <li>Validated address book visibility, guest/user conversion paths, and Teams federation.</li>
+            <li>Established pilot migration test accounts for identity + mailbox + OneDrive flows.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Phase 3 — Migration Waves</strong>
+          <ul>
+            <li>Executed staged migrations of mailboxes while maintaining mail flow and delegate access.</li>
+            <li>Migrated SharePoint sites and OneDrive libraries with ownership remapping.</li>
+            <li>Rebuilt Teams/Channels as necessary and ensured membership and permissions alignment.</li>
+            <li>Reviewed and re‑consented app registrations and OAuth integrations.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Phase 4 — Domain Transfer & Cutover</strong>
+          <ul>
+            <li>Reduced TTLs ahead of domain cutover.</li>
+            <li>Performed domain removal in the source tenant and added to the target tenant.</li>
+            <li>Updated MX, SPF, DKIM, DMARC, and Autodiscover records.</li>
+            <li>Ran final delta syncs for mail and files.</li>
+          </ul>
+        </li>
+        <li>
+          <strong>Phase 5 — Stabilization</strong>
+          <ul>
+            <li>Validated mail routing, calendaring, and Teams functionality post‑cut.</li>
+            <li>Ensured SharePoint permissions and OneDrive ownership remaps were correct.</li>
+            <li>Validated device compliance and re‑enrollment path for Intune if required.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section alt" id="automationScript">
+    <div class="container">
+      <h2>PowerShell Automation Scripts</h2>
+
+      <div class="grid two">
+        <article class="card">
+          <h3>PowerShell - Pull HWID offline using Get-WindowsAutoPilotInfo.ps1</h3>
+          <pre class="line-numbers codeblock"><code class="language-powershell">
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$OutputFile      = "C:\ProgramData\$(hostname)_HWID.csv"
+$ParsedFile      = "C:\ProgramData\$(hostname)_HWID_Parsed.csv"
+$LogFile         = "C:\ProgramData\HWID_Log.txt"
+$LocalScriptPath = "C:\ProgramData\Scripts\Get-WindowsAutoPilotInfo.ps1"
+$TempZipPath     = "C:\ProgramData\Scripts\Get-WindowsAutopilotInfo.zip"
+$ExtractPath     = "C:\ProgramData\Scripts\AutopilotModule"
+
+function Write-Log {
+    param([string]$Message)
+    $timestamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
+    Add-Content -Path $LogFile -Value "$timestamp - $Message"
+}
+
+Write-Log "Starting offline Autopilot HWID export process..."
+
+try {
+    if (-not (Test-Path $LocalScriptPath)) {
+        Write-Log "FATAL ERROR: Local Autopilot script not found at $LocalScriptPath"
+        throw "Local Autopilot script not found."
+    }
+
+    Write-Log "Using local script: $LocalScriptPath"
+
+    Start-Process powershell -ArgumentList "-ExecutionPolicy Bypass -File `"$LocalScriptPath`" -OutputFile `"$OutputFile`"" -Wait -NoNewWindow
+
+    if (-not (Test-Path $OutputFile)) {
+        Write-Log "FATAL ERROR: HWID export failed. Output file not found."
+        throw "HWID export failed."
+    }
+
+    Write-Log "HWID export completed. Parsing CSV..."
+
+    $data = Import-Csv -Path $OutputFile
+    if (-not $data) {
+        Write-Log "FATAL ERROR: CSV parsing failed."
+        throw "CSV parsing failed."
+    }
+
+    $data | Export-Csv -Path $ParsedFile -NoTypeInformation
+    Write-Log "Parsed CSV saved to $ParsedFile"
+
+    foreach ($device in $data) {
+        $Serial = $device.SerialNumber
+        $HWID   = $device.HardwareHash
+        Write-Host "Device Serial: $Serial"
+        Write-Host "HWID: $HWID"
+        if ($HWID) {
+            Write-Log "Setting Ninja property for device $Serial"
+            Ninja-property-set autopilothwid $HWID
+        }
+    }
+
+    Write-Log "Process completed successfully."
+
+    if (Test-Path $TempZipPath) { Remove-Item $TempZipPath -Force }
+    if (Test-Path $ExtractPath) { Remove-Item $ExtractPath -Recurse -Force }
+    Write-Log "Cleanup completed."
+}
+catch {
+    Write-Log "FATAL ERROR: $_"
+    Write-Host "An error occurred: $_"
+}</code></pre>
+        </article>
+
+        <article class="card">
+          <h3>PowerShell - Backup User Profile Data</h3>
+          <pre class="line-numbers codeblock"><code class="language-powershell">
+$SourcePath       = "C:\Users"
+$DestinationDir   = "C:\Temp"
+$LogDir           = "C:\ProgramData\IntuneEnroll\Logs"
+$Timestamp        = Get-Date -Format 'yyyyMMdd_HHmmss'
+$ZipFileName      = "$(hostname)_User Export.zip"
+$ZipFilePath      = Join-Path $DestinationDir $ZipFileName
+
+$KeepStaging      = $false
+$StagingRoot      = "C:\Robocopy"
+$ExcludedProfiles = @('Default','Public','defaultuser0','All Users')
+$OneDriveBusinessPattern = 'OneDrive -*'
+$RoboOptions = @('/E','/R:1','/W:1','/XJ','/ZB','/MT:16','/NFL','/NDL','/NJH','/NJS','/NP')
+
+foreach ($dir in @($DestinationDir, $LogDir)) {
+    if (-not (Test-Path $dir)) {
+        New-Item -Path $dir -ItemType Directory -Force | Out-Null
+    }
+}
+
+$LogFile = Join-Path $LogDir "FullUserProfilesBackup_$Timestamp.log"
+"=== Full User Profile Backup (Local + OneDrive Business) ===" | Out-File $LogFile -Encoding UTF8
+"Start Time: $(Get-Date)"                                       | Out-File $LogFile -Append -Encoding UTF8
+"Destination ZIP: $ZipFilePath"                                 | Out-File $LogFile -Append -Encoding UTF8
+"Staging Root: $StagingRoot"                                    | Out-File $LogFile -Append -Encoding UTF8
+"Excluded Profiles: $($ExcludedProfiles -join ', ')"            | Out-File $LogFile -Append -Encoding UTF8
+"OneDrive Pattern: $OneDriveBusinessPattern"                    | Out-File $LogFile -Append -Encoding UTF8
+
+$Profiles = Get-ChildItem -Path $SourcePath -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notin $ExcludedProfiles }
+
+if (-not $Profiles) {
+    Write-Error "No user profiles found to process."
+    "ERROR: No user profiles found to process." | Out-File $LogFile -Append -Encoding UTF8
+    exit 1
+}
+
+New-Item -Path $StagingRoot -ItemType Directory -Force | Out-Null
+
+$TotalCopiedItems = 0
+foreach ($Profile in $Profiles) {
+    $ProfileName = $Profile.Name
+    "Profile: $ProfileName" | Out-File $LogFile -Append -Encoding UTF8
+
+    $OneDriveRoots = Get-ChildItem -Path $Profile.FullName -Directory -ErrorAction SilentlyContinue |
+                     Where-Object { $_.Name -like $OneDriveBusinessPattern }
+
+    if ($OneDriveRoots) {
+        "  OneDrive roots: $($OneDriveRoots.FullName -join '; ')" | Out-File $LogFile -Append -Encoding UTF8
+    } else {
+        "  OneDrive roots: (none detected)" | Out-File $LogFile -Append -Encoding UTF8
+    }
+
+    $CandidateRoots = @($Profile.FullName)
+    if ($OneDriveRoots) { $CandidateRoots += $OneDriveRoots.FullName }
+
+    foreach ($SourceFolder in $CandidateRoots) {
+        if (Test-Path $SourceFolder) {
+            $rootLabel = if ($SourceFolder -eq $Profile.FullName) { 'Local' } else { 'OneDrive' }
+            $DestFolder = Join-Path $StagingRoot (Join-Path $ProfileName $rootLabel)
+            New-Item -Path $DestFolder -ItemType Directory -Force | Out-Null
+
+            $RoboLogPath = Join-Path $LogDir "robocopy_${ProfileName}_${rootLabel}_$Timestamp.log"
+
+            $Args = @(
+                "`"$SourceFolder`"",
+                "`"$DestFolder`""
+            ) + $RoboOptions + @("/LOG:`"$RoboLogPath`"")
+
+            "    Copy: $SourceFolder -> $DestFolder" | Out-File $LogFile -Append -Encoding UTF8
+            & robocopy @Args | Out-Null
+            $rc = $LASTEXITCODE
+
+            if ($rc -gt 7) {
+                "    WARN: Robocopy exit code $rc for $SourceFolder (see $RoboLogPath)" |
+                    Out-File $LogFile -Append -Encoding UTF8
+            }
+
+            $copied = @(Get-ChildItem -Path $DestFolder -Recurse -File -ErrorAction SilentlyContinue).Count
+            $TotalCopiedItems += $copied
+            "    Staged files: $copied" | Out-File $LogFile -Append -Encoding UTF8
+        }
+    }
+
+    "" | Out-File $LogFile -Append -Encoding UTF8
+}
+
+if ($TotalCopiedItems -eq 0) {
+    Write-Warning "No files were staged. Nothing to archive."
+    "WARNING: No files staged—nothing to archive." | Out-File $LogFile -Append -Encoding UTF8
+    if (-not $KeepStaging) { Remove-Item -Path $StagingRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    exit 2
+}
+
+try {
+    Write-Host "Creating ZIP: $ZipFilePath"
+    Compress-Archive -Path (Join-Path $StagingRoot '*') `
+                     -DestinationPath $ZipFilePath `
+                     -CompressionLevel Optimal `
+                     -Force `
+                     -ErrorAction Stop
+    "ZIP created successfully." | Out-File $LogFile -Append -Encoding UTF8
+}
+catch {
+    $msg = "ERROR: Failed to create ZIP file: $($_.Exception.Message)"
+    Write-Error $msg
+    $msg | Out-File $LogFile -Append -Encoding UTF8
+    if (-not $KeepStaging) { Remove-Item -Path $StagingRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    exit 3
+}
+
+if (Test-Path $ZipFilePath) {
+    "ZIP Location: $ZipFilePath" | Out-File $LogFile -Append -Encoding UTF8
+    "Total files staged: $TotalCopiedItems" | Out-File $LogFile -Append -Encoding UTF8
+    "End Time: $(Get-Date)" | Out-File $LogFile -Append -Encoding UTF8
+    Write-Host "ZIP file created at: $ZipFilePath"
+    Write-Host "Log file created at: $LogFile"
+
+    if (-not $KeepStaging) {
+        Remove-Item -Path $StagingRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    exit 0
+}
+else {
+    $msg = "ZIP file was not created."
+    Write-Error $msg
+    $msg | Out-File $LogFile -Append -Encoding UTF8
+    if (-not $KeepStaging) { Remove-Item -Path $StagingRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    exit 4
+}</code></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="container">
+      <h2>Results & Metrics</h2>
+      <div class="grid cards">
+        <article class="card">
+          <h3>Outcomes</h3>
+          <ul>
+            <li>Unified identity and collaboration under a single secure tenant.</li>
+            <li>Improved Conditional Access enforcement and MFA consistency.</li>
+            <li>Eliminated administrative duplication and reduced licensing costs.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Validation</h3>
+          <ul>
+            <li>Mail flow, calendars, delegates, and mobile profiles validated across users.</li>
+            <li>SharePoint/OneDrive permissions and external shares verified.</li>
+            <li>Teams membership and chat/channel data rebuilt or migrated as designed.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Business Impact</h3>
+          <ul>
+            <li>Organization‑wide collaboration and data governance significantly improved.</li>
+            <li>Simplified onboarding and lifecycle management under a single directory.</li>
+            <li>Established a scalable platform for long‑term M365 expansion.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="lessons">
+    <div class="container">
+      <h2>Challenges & Lessons Learned</h2>
+      <ul>
+        <li><strong>Domain transfer timing:</strong> Lower TTL ahead of cutover to reduce propagation delays.</li>
+        <li><strong>Teams portability:</strong> Some data types require recreation or manual backup.</li>
+        <li><strong>Certificate & auth dependencies:</strong> Outlook profiles and AD‑joined devices required careful planning.</li>
+        <li><strong>External sharing:</strong> Required re‑establishment for some OneDrive/SharePoint resources.</li>
+      </ul>
+
+      <h3>Security & Compliance Considerations</h3>
+      <ul>
+        <li>Align Conditional Access, MFA, and authentication strengths after tenant merge.</li>
+        <li>Ensure retention labels and DLP policies carry over correctly.</li>
+        <li>Audit all privileged role assignments post‑migration.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="next-steps">
+    <div class="container">
+      <h2>Next Steps & Enhancements</h2>
+      <ul>
+        <li>Automate tenant hygiene (inactive devices, stale groups, external users).</li>
+        <li>Implement policy‑as‑code for ongoing configuration drift prevention.</li>
+        <li>Deploy enhanced M365 adoption dashboards for collaboration and device posture.</li>
+        <li>Begin roadmap planning for Entra ID governance and lifecycle automation.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section alt" id="resources">
+    <div class="container">
+      <h2>Resources & Links</h2>
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="full-list-enterprise-projects.html">Enterprise Projects Overview</a>
+          <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+          <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">Scripting Repository</a>
+          <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=M365%20Tenant%20Migration%20Case%20Study">Email</a>
+          <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+<script>
+(()=> {
+  const storageKey = 'theme';
+  const docEl = document.documentElement;
+
+  const btn = document.getElementById('theme-button');
+  const label = document.getElementById('theme-button-label');
+  const menu = document.getElementById('theme-menu');
+  const options = menu?.querySelectorAll('.theme-option');
+
+  if (!btn || !menu || !options?.length) return;
+
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  const getSystem = () => (mql.matches ? 'dark' : 'light');
+  const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+  function apply(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      docEl.setAttribute('data-theme', mode);
+    } else {
+      docEl.removeAttribute('data-theme');
+    }
+    const effective = (mode === 'auto') ? getSystem() : mode;
+    docEl.style.colorScheme = effective;
+
+    label.textContent = mode[0].toUpperCase() + mode.slice(1);
+    options.forEach(opt => {
+      const checked = (opt.dataset.value === mode);
+      opt.setAttribute('aria-checked', String(checked));
+    });
+  }
+
+  apply(getMode());
+
+  mql.addEventListener?.('change', () => {
+    if (getMode() === 'auto') apply('auto');
+  });
+
+  function openMenu() {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const current = menu.querySelector('.theme-option[aria-checked="true"]');
+    (current || options[0]).focus();
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden ? openMenu() : closeMenu();
+  });
+
+  function selectValue(value) {
+    localStorage.setItem(storageKey, value);
+    apply(value);
+    closeMenu();
+  }
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => selectValue(opt.dataset.value));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!menu.hidden && e.key === 'Tab') { closeMenu(); }
+  });
+})();
+</script>
+
+<script>
+(()=> {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/header-portfolio.html')) ||
+      (candidate.endsWith('/header-portfolio.html') && path === candidate.replace('/header-portfolio.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle (only show button on small screens)
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Close when clicking outside (mobile only)
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+<script>
+(()=> {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('#site-sidebar details.toc-section').forEach(sec => { sec.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+<script>
+(()=> {
+  const sidebar = document.getElementById('site-sidebar'); if (!sidebar) return;
+  const input  = sidebar.querySelector('#toc-search-input');
+  const clear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const escapeHtml = (s) => s.replace(/[&<>\"]/g, c => ({'&':'&','<':'<','>':'>','\"':'"'}[c]));
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const index = sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const summaryTextEl = summaryLink?.querySelector('.toc-text') || summaryLink;
+    const sectionTitle = (summaryTextEl?.textContent || '').trim();
+    if (summaryTextEl && !summaryTextEl.dataset.labelOriginal) summaryTextEl.dataset.labelOriginal = sectionTitle;
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const labelEl = a?.querySelector('.toc-text') || a;
+      const label = (labelEl?.textContent || '').trim();
+      if (labelEl && !labelEl.dataset.labelOriginal) labelEl.dataset.labelOriginal = label;
+      return { li, a, labelEl, label, labelNorm: normalize(label) };
+    });
+
+    return { sec, summaryTextEl, sectionTitleNorm: normalize(sectionTitle), items };
+  });
+
+  const updateStatus = (visibleSections, visibleItems, q) => {
+    if (!status) return; if (!q) { status.textContent = ''; return; }
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+  };
+  const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim(); const q = normalize(qRaw);
+
+    // Reset labels
+    index.forEach(({summaryTextEl, items}) => {
+      if (summaryTextEl && summaryTextEl.dataset.labelOriginal) summaryTextEl.textContent = summaryTextEl.dataset.labelOriginal;
+      items.forEach(({labelEl}) => { if (labelEl && labelEl.dataset.labelOriginal) labelEl.textContent = labelEl.dataset.labelOriginal; });
+    });
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) { updateStatus(sections.length, childLis.length, ''); sessionStorage.setItem('tocQuery',''); toggleClear(false); return; }
+
+    let visibleSections = 0, visibleItems = 0;
+    index.forEach(({sec, summaryTextEl, sectionTitleNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+      if (sectionTitleMatch) {
+        items.forEach(({li, labelEl}) => { showLi(li, true); if (labelEl) labelEl.textContent = labelEl.dataset.labelOriginal || labelEl.textContent; visibleItems++; });
+        showSection(sec, true); sec.open = true; visibleSections++; return;
+      }
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelEl, labelNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        if (labelMatch) {
+          showLi(li, true);
+          const original = labelEl?.dataset.labelOriginal || labelEl?.textContent || '';
+          const i = labelNorm.indexOf(q);
+          if (labelEl && i > -1) {
+            const before = original.slice(0, i);
+            const hit = original.slice(i, i + q.length);
+            const after = original.slice(i + q.length);
+            labelEl.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+          }
+          anyChildMatch = true; visibleItems++;
+        } else {
+          showLi(li, false);
+          if (labelEl) labelEl.textContent = labelEl.dataset.labelOriginal || labelEl.textContent;
+        }
+      });
+      showSection(sec, anyChildMatch); if (anyChildMatch) { sec.open = true; visibleSections++; }
+    });
+
+    updateStatus(
+      Array.from(document.querySelectorAll('.toc-section:not([hidden])')).length,
+      Array.from(document.querySelectorAll('.toc-group > li:not([hidden])')).length,
+      qRaw
+    );
+    sessionStorage.setItem('tocQuery', qRaw); toggleClear(true);
+  };
+
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  clear?.addEventListener('click', () => { input.value=''; input.focus(); applyFilter(''); });
+
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) { e.preventDefault(); input.focus(); input.select(); }
+    if (e.key === 'Escape' && document.activeElement === input) { e.preventDefault(); clear?.click(); }
+  });
+
+  const last = (sessionStorage.getItem('tocQuery') || ''); if (last) { input.value = last; applyFilter(last); } else { toggleClear(false); }
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-powershell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/normalize-whitespace/prism-normalize-whitespace.min.js"></script>
+<script>
+/* Normalize indentation/whitespace */
+if (window.Prism && Prism.plugins && Prism.plugins.NormalizeWhitespace) {
+  Prism.plugins.NormalizeWhitespace.setDefaults({
+    'remove-trailing': true,
+    'remove-indent': true,
+    'left-trim': true,
+    'right-trim': true
+  });
+}
+
+/* Auto-apply line numbers to all blocks that declare a language */
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('pre > code[class*="language-"]').forEach(code => {
+    const pre = code.parentElement;
+    pre.classList.add('line-numbers', 'codeblock');
+    if (!code.textContent.endsWith('\n')) {
+      code.textContent += '\n'; // ensure last line counts
+    }
+  });
+
+  if (window.Prism && Prism.highlightAll) {
+    Prism.highlightAll();
+  }
+});
+</script>
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0  19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0 0 0 7.2 7.2l1.27-1.2a2  2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

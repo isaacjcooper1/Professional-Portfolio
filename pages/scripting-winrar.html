@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case Study | WinRAR 7.13+ Remediation &amp; Email Gate | Isaac Cooper</title>
+
+  <meta name="description" content="Case study of a PowerShell-driven remediation to silently update WinRAR to 7.13+, optionally create an Exchange Online transport rule for .rar attachments, and hunt for persistence IOCs in Startup/TEMP/LOCALAPPDATA." />
+  <meta property="og:title" content="Case Study | WinRAR 7.13+ Remediation &amp; Email Gate | Isaac Cooper" />
+  <meta property="og:description" content="Implementation, rollout strategy, outcomes, and lessons learned from automating WinRAR updates, Exchange policy gates, and local IOC sweeps." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/projects/Automation_Scripting/scripting-winrar.html" />
+  <meta property="og:image" content="https://isaacjcooper1.github.io/assets/img/logo.png" />
+
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css">
+
+  
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+
+  
+  <link rel="stylesheet" href="assets/css/code-powershell.css">
+
+  
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.css"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.css"
+  />
+
+  
+  <style>
+    /* Shell */
+    pre[class*="language-"],
+    pre.codeblock {
+      background: var(--code-bg);
+      color: var(--code-text);        /* base text color */
+      border: 1px solid var(--code-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: none;
+    }
+    /* Inner code area + scrolling */
+    pre[class*="language-"] code,
+    pre.codeblock code {
+      display: block;
+      color: var(--code-text);        /* ensure inner code inherits */
+      max-height: 450px;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    /* Line numbers */
+    pre.line-numbers { position: relative; padding-left: 3.25em; }
+    pre.line-numbers .line-numbers-rows { border-right: 1px solid var(--code-border); }
+    pre.line-numbers .line-numbers-rows > span:before {
+      color: color-mix(in srgb, var(--muted) 80%, transparent);
+    }
+
+    /* Toolbar */
+    .prism-toolbar { opacity: 1; gap: 8px; }
+    .prism-toolbar a, .prism-toolbar button {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+    .prism-toolbar a:hover, .prism-toolbar button:hover {
+      border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+      color: var(--brand);
+    }
+
+    /* --- Token Base + PowerShell Map ---
+       Some Prism themes set fixed dark colors. We override base `.token`
+       so anything not explicitly themed inherits your code text color. */
+    code[class*="language-"], pre[class*="language-"] { color: var(--code-text); }
+    .token { color: var(--code-text); }
+    .namespace { opacity: .8; }
+
+    /* Generic token categories */
+    .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #6b7280; }
+    .token.punctuation { color: color-mix(in srgb, var(--text) 80%, transparent); }
+    .token.operator   { color: #2563eb; }
+    .token.boolean    { color: #d97706; }
+    .token.number     { color: #db2777; }
+    .token.string     { color: #059669; }
+    .token.regex      { color: #059669; }
+    .token.url        { color: #2563eb; text-decoration: underline dotted; }
+    .token.entity     { color: #2563eb; }
+    .token.symbol     { color: #e11d48; }
+
+    /* PowerShell-centric tokens */
+    .token.keyword       { color: #0a66c2; font-weight: 700; } /* function/param/etc */
+    .token.function      { color: #0ea5e9; font-weight: 600; }
+    .token.variable      { color: #e11d48; }                   /* $Var */
+    .token.parameter     { color: #9333ea; }                   /* -Param */
+    .token.property      { color: #0ea5e9; }
+    .token.class-name    { color: #16a34a; font-weight: 600; } /* .NET types */
+    .token.builtin       { color: #22c55e; }
+    .token.constant      { color: #f43f5e; }
+    .token.important     { color: #f97316; font-weight: 700; }
+    .token.tag, .token.selector, .token.attr-name { color: #0ea5e9; } /* generic web tokens if present */
+
+    /* Dark theme adjustments */
+    html[data-theme="dark"] .token.comment { color: #9aa4b2; }
+    html[data-theme="dark"] .token.keyword { color: #79a8e8; }
+    html[data-theme="dark"] .token.operator{ color: #93b4ff; }
+    html[data-theme="dark"] .token.string  { color: #7bdcb5; }
+    html[data-theme="dark"] .token.number  { color: #f472b6; }
+    html[data-theme="dark"] .token.boolean { color: #f59e0b; }
+    html[data-theme="dark"] .token.function{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.variable{ color: #fb7185; }
+    html[data-theme="dark"] .token.parameter{ color: #c4b5fd; }
+    html[data-theme="dark"] .token.property{ color: #7dd3fc; }
+    html[data-theme="dark"] .token.class-name { color: #86efac; }
+    html[data-theme="dark"] .token.builtin { color: #a7f3d0; }
+    html[data-theme="dark"] pre[class*="language-"],
+    html[data-theme="dark"] pre.codeblock {
+      background: var(--code-bg);
+      border-color: var(--code-border);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .prism-toolbar a, .prism-toolbar button { transition: none !important; }
+    }
+  </style>
+</head>
+
+<body class="has-sidebar">
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+      <span>Isaac Cooper</span>
+    </a>
+
+    
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+        
+        <li class="theme-control">
+          <button id="theme-button"
+                  class="btn btn-ghost theme-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="theme-menu"
+                  title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+
+        
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="sidebar-brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input
+        id="toc-search-input"
+        type="search"
+        placeholder="Search projects, tags…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"/></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html">
+              <span class="toc-text">Homepage</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="header-portfolio.html#Certifications">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"/></svg></span>
+                <span class="toc-text">Certifications</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#contact">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                <span class="toc-text">Contact</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#about">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></span>
+                <span class="toc-text">About Me</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"/></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html">
+              <span class="toc-text">Enterprise Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="enterprise-m365-tenant-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"/></svg></span>
+                <span class="toc-text">M365 Tenant Migration</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"/></svg></span>
+                <span class="toc-text">Cisco ISE Enforcement</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-sharepoint-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"/></svg></span>
+                <span class="toc-text">SharePoint Migration</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"/></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html">
+              <span class="toc-text">Home Lab Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="homelab-truenas-server.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"/></svg></span>
+                <span class="toc-text">TrueNAS Server</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-pihole.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"/></svg></span>
+                <span class="toc-text">Pi‑Hole DNS Ad‑Blocker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-plex.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"/></svg></span>
+                <span class="toc-text">Dockerized Plex Media Server</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"/></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html">
+              <span class="toc-text">Automation and Scripting Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="scripting-winrar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"/></svg></span>
+                <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-vmware.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"/></svg></span>
+                <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"/></svg></span>
+                <span class="toc-text">Windows 11 Upgrade Preparation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-user-backup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"/></svg></span>
+                <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-HWID.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"/></svg></span>
+                <span class="toc-text">Offline Autopilot HWID Capture</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-intune-device-health.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"/></svg></span>
+                <span class="toc-text">Offboarding Readiness Checker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-cleanup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"/></svg></span>
+                <span class="toc-text">Post‑Migration Remediation &amp; Device Cleanup</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-orphan.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"/></svg></span>
+                <span class="toc-text">Post‑Migration Orphan Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-taskbar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"/></svg></span>
+                <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-nic-profiles.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"/></svg></span>
+                <span class="toc-text">Remove NIC Profiles &amp; Enforce Wired 802.1X</span>
+              </a>
+            </li>
+            
+            <li>
+              <a class="toc-link" href="scripting-disable-wired-8021x.html" aria-current="page">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"/></svg></span>
+                <span class="toc-text">Disable Wired 802.1X at Scale</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-portfolio.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"/></svg></span>
+                <span class="toc-text">Personal Portfolio</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+
+<main>
+
+
+<section class="hero">
+  <div class="container">
+    <h1>WinRAR 7.13+ Silent Update &amp; Email Gate — Case Study</h1>
+
+    <p class="lead">
+      Delivered a PowerShell-driven remediation that <strong>silently upgrades WinRAR to v7.13+</strong> with optional   <strong>SHA‑256 and Authenticode validation</strong>, enforces an <strong>Exchange Online transport rule</strong> to block or  quarantine external <code>.rar</code> archives, and performs an optional <strong>IOC sweep</strong> across Startup, TEMP,  and LOCALAPPDATA for suspicious links or unsigned executables. All activity is captured with  <strong>transcript‑level logging</strong> to support audit, change management, and incident-response workflows.    
+    </p>
+
+    <div class="pill-list" role="list" aria-label="Tech stack &amp; tags">
+      <li>PowerShell</li>
+      <li>Silent Installer Orchestration</li>
+      <li>SHA‑256 &amp; Authenticode Checks</li>
+      <li>Exchange Online Transport Rule</li>
+      <li>IOC Hunt &amp; Quarantine</li>
+      <li>Intune / Proactive Remediation</li>
+      <li>Endpoint Hardening</li>
+      <li>Change Management</li>
+    </div>
+
+    <div class="cta-group">
+      <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#automationScript">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section id="overview" class="section">
+  <div class="container narrow">
+
+    <h2>Overview</h2>
+    <p>
+      A vulnerability disclosure affecting legacy WinRAR builds prompted a fleet‑wide requirement to elevate clients to <strong>WinRAR v7.13+</strong>. In parallel, security leadership requested an <strong>email gate</strong> for inbound <code>.rar</code> archives and a <strong>lightweight IOC sweep</strong> to check common persistence paths for recently‑dropped or unsigned binaries.
+    </p>
+
+    <p>
+      This script delivers a <em>single, repeatable remediation</em>: detect installed version, stop WinRAR processes, download the correct installer (x64/x86), verify integrity (<strong>optional SHA‑256</strong>) and publisher (<strong>Authenticode</strong>), run a <strong>silent upgrade</strong>, optionally <strong>create an Exchange Online rule</strong> (quarantine or reject external <code>.rar</code> attachments), and optionally <strong>scan</strong> Startup/TEMP/LOCALAPPDATA for suspicious files with <strong>quarantine</strong> and CSV reporting. All actions are <strong>transcript‑logged</strong> to <code>C:\ProgramData\WinRAR‑Mitigation\Logs</code>.
+    </p>
+
+    <div class="grid two">
+      <div>
+        <h3>Objectives &amp; Success Criteria</h3>
+        <ul>
+          <li>Ensure all devices are at <strong>WinRAR v7.13+</strong> (configurable minimum).</li>
+          <li>Optionally <strong>quarantine or reject</strong> external <code>.rar</code> attachments at Exchange transport.</li>
+          <li>Optionally perform a <strong>posture sweep</strong> for suspicious persistence files with <strong>quarantine</strong> and CSV output.</li>
+          <li>Use <strong>silent, low‑impact</strong> installation with strong <strong>logging</strong> and <strong>validation</strong>.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Environment &amp; Dependencies</h3>
+        <ul class="pill-list">
+          <li>Windows 10/11</li>
+          <li>Local admin / system context</li>
+          <li>Outbound HTTPS to vendor</li>
+          <li>PowerShell 5.1+</li>
+          <li>(Optional) Intune deployment</li>
+          <li>(Optional) ExchangeOnlineManagement module</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="grid two" style="margin-top:1rem;">
+      <div>
+        <h3>Timeline (Representative)</h3>
+        <ul>
+          <li>Discovery — Confirm affected versions and business risk.</li>
+          <li>Pilot — Validate silent install, signature checks, and uninstall edge cases.</li>
+          <li>Staged Rollout — Rings via Intune (or software distribution) with monitoring.</li>
+          <li>Stabilization — Confirm version compliance and IOC sweep signal.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Stakeholders &amp; Roles</h3>
+        <ul>
+          <li>Project Lead: Isaac Cooper (Endpoint automation &amp; policy gate)</li>
+          <li>Messaging/Security (Exchange transport rule governance)</li>
+          <li>Service Desk (end‑user comms, incident handling)</li>
+          <li>GRC/IR (quarantine process, evidence handling)</li>
+        </ul>
+      </div>
+    </div>
+
+    <article class="card" style="margin-top:1rem;">
+      <p><strong>⚠️ Safety &amp; Governance:</strong> Validate vendor URLs, hashes, and silent switches in a pilot ring. Exchange transport rules should follow change management with rollback and communication plans. IOC quarantine paths must align with your DFIR chain‑of‑custody standards.</p>
+    </article>
+
+  </div>
+</section>
+
+
+<section id="architecture" class="section alt">
+  <div class="container">
+    <h2>Architecture &amp; Flow</h2>
+
+    <p>
+      High‑level flow: <strong>Detect version</strong> → <strong>Stop WinRAR processes</strong> → <strong>Download installer</strong> → <strong>SHA‑256 &amp; Authenticode checks</strong> → <strong>Silent install</strong> → <em>(Optional)</em> <strong>Exchange transport rule</strong> → <em>(Optional)</em> <strong>IOC sweep + quarantine</strong> → <strong>Log &amp; report</strong>.
+    </p>
+
+    
+    <style>
+      .diagram { color: var(--text); }
+      [data-theme="dark"] .diagram { color: var(--text); }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) .diagram { color: var(--text); }
+      }
+      .diagram .box { fill: #dce6f2; stroke: currentColor; vector-effect: non-scaling-stroke; }
+      [data-theme="dark"] .diagram .box { fill: #1f2937; stroke: currentColor; }
+      .diagram .arrow { stroke: currentColor; stroke-width:3; marker-end: url(#arrowhead); vector-effect: non-scaling-stroke; }
+      .diagram .label, .diagram .caption { fill: currentColor; }
+    </style>
+
+    <article class="card" style="padding:1.5rem;">
+      <div class="diagram" style="width:100%; overflow:auto;">
+        <svg viewBox="0 0 2000 260" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; height:auto;">
+          <defs>
+            <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+              <polygon points="0 0, 10 5, 0 10" fill="currentColor"/>
+            </marker>
+          </defs>
+
+          <style>
+            .box { stroke-width:2; rx:10; ry:10; }
+            .label { font-family: Segoe UI, Arial; font-size:22px; text-anchor:middle; dominant-baseline:middle; }
+            .caption { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; }
+          </style>
+
+          
+          <rect class="box" x="40" y="60" width="220" height="120" />
+          <text class="label" x="150" y="120">Detect Version</text>
+          <line class="arrow" x1="260" y1="120" x2="310" y2="120"/>
+
+          
+          <rect class="box" x="310" y="60" width="260" height="120"/>
+          <text class="label" x="440" y="120">Stop WinRAR Processes</text>
+          <line class="arrow" x1="570" y1="120" x2="620" y2="120"/>
+
+          
+          <rect class="box" x="620" y="60" width="310" height="120"/>
+          <text class="label" x="775" y="120">Download + SHA-256 + Signature</text>
+          <line class="arrow" x1="930" y1="120" x2="980" y2="120"/>
+
+          
+          <rect class="box" x="980" y="60" width="240" height="120"/>
+          <text class="label" x="1100" y="120">Silent Install</text>
+          <line class="arrow" x1="1220" y1="120" x2="1270" y2="120"/>
+
+          
+          <rect class="box" x="1270" y="60" width="280" height="120"/>
+          <text class="label" x="1410" y="120">Exchange Rule (Opt)</text>
+          <line class="arrow" x1="1550" y1="120" x2="1600" y2="120"/>
+
+          
+          <rect class="box" x="1600" y="60" width="280" height="120"/>
+          <text class="label" x="1740" y="120">IOC Sweep (Opt)</text>
+
+          <text x="1000" y="220" class="caption">
+            Controls: Transcript Logging • Vendor Integrity Checks • Transport Rule Governance
+          </text>
+        </svg>
+      </div>
+    </article>
+  </div>
+</section>
+
+
+<section id="implementation" class="section">
+  <div class="container">
+    <h2>Implementation Details</h2>
+
+    <ol class="step-list">
+
+      <li>
+        <strong>Phase 1 — Discovery &amp; Readiness</strong>
+        <ul>
+          <li>Identified devices with WinRAR &lt; <code>7.13</code> via registry inspection (x64 + WOW6432Node).</li>
+          <li>Validated silent switches (<code>-s</code> then fallback <code>/S</code>) and closing processes pre‑update.</li>
+          <li>Prepared optional <strong>SHA‑256</strong> validation and <strong>Authenticode</strong> signature checks.</li>
+          <li>Aligned transport‑rule governance with Messaging/SecOps; defined quarantine vs reject posture.</li>
+        </ul>
+      </li>
+
+      <li>
+        <strong>Phase 2 — Script Engineering</strong>
+        <ul>
+          <li><code>Get-WinRARInfo</code>: enumerate registry uninstall keys to detect current version &amp; properties.</li>
+          <li><code>Get-Installer</code>: fetch installer, optionally verify SHA‑256, check Authenticode signature.</li>
+          <li><code>Install-WinRAR</code>: execute silent install (<code>-s</code>, fallback <code>/S</code>), handle exit codes.</li>
+          <li><code>Ensure-ExchangeRule</code>: connect to Exchange Online and create transport rule for <code>.rar</code> family.</li>
+          <li><code>Scan-StartupAndTemp</code>: hunt suspicious <code>.lnk</code> and unsigned/unknown EXEs with optional quarantine + CSV output.</li>
+          <li>Full <strong>transcript logging</strong> to <code>C:\ProgramData\WinRAR‑Mitigation\Logs</code> for auditability.</li>
+        </ul>
+      </li>
+
+      <li>
+        <strong>Phase 3 — Pilot &amp; Validation</strong>
+        <ul>
+          <li>Limited device ring to validate version uplift, process handling, and installer reliability.</li>
+          <li>Verified Exchange transport rule behavior against test external senders and file types.</li>
+          <li>Confirmed IOC sweep signal and quarantine workflow with IR stakeholders.</li>
+        </ul>
+      </li>
+
+      <li>
+        <strong>Phase 4 — Staged Rollout</strong>
+        <ul>
+          <li>Deployed via Intune (Win32 or Proactive Remediation) with rings, success criteria, and rollback.</li>
+          <li>Monitored upgrade rate, error codes, and transport rule hit‑rate in Messaging dashboards.</li>
+          <li>Provided service desk runbook (expected prompts: none; expected downtime: negligible).</li>
+        </ul>
+      </li>
+
+      <li>
+        <strong>Phase 5 — Stabilization</strong>
+        <ul>
+          <li>Verified version compliance using detection rules; sampled devices for silent installer hygiene.</li>
+          <li>Reviewed IOC findings, tuned exclusions, and validated quarantine evidence path.</li>
+          <li>Documented SOP for future CVE‑driven third‑party software updates.</li>
+        </ul>
+      </li>
+    </ol>
+  </div>
+</section>
+
+
+<section id="automationScript" class="section alt">
+  <div class="container">
+    <h2>PowerShell Automation Script</h2>
+
+    <article class="card">
+      <h3>PowerShell — WinRAR 7.13+ Update, Exchange Rule (Opt), IOC Sweep (Opt)</h3>
+      <pre class="line-numbers codeblock" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Version]$MinVersion = [Version]'7.13',
+    [string]$DownloadUrl64 = 'https://www.rarlab.com/rar/winrar-x64-713.exe',
+    [string]$DownloadUrl32 = 'https://www.rarlab.com/rar/wrar713.exe',
+    [string]$ExpectedSha256 = '',   
+    [switch]$CreateExchangeRule,
+    [ValidateSet('Quarantine','Reject')][string]$ExchangeAction = 'Quarantine',
+    [string]$ExchangeRuleName = 'Block RAR Attachments from External Senders',
+    [switch]$ScanPersistence,
+    [int]$DaysBack = 14,
+    [switch]$Remediate,
+    [string]$LogFolder = 'C:\ProgramData\WinRAR-Mitigation\Logs'
+)
+
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Directory -Path $LogFolder -Force | Out-Null
+$transcript = Join-Path $LogFolder ("WinRAR-Mitigation_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
+Start-Transcript -Path $transcript -Force | Out-Null
+
+function Write-Info { param([string]$msg) Write-Host "[INFO] $msg" -ForegroundColor Cyan }
+function Write-Warn { param([string]$msg) Write-Warning $msg }
+function Write-Err  { param([string]$msg) Write-Error $msg }
+
+function Get-WinRARInfo {
+    $paths = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\'
+    )
+    $result = $null
+    foreach ($root in $paths) {
+        if (Test-Path $root) {
+            Get-ChildItem $root | ForEach-Object {
+                $p = Join-Path $root $_.PSChildName
+                $props = Get-ItemProperty -Path $p -ErrorAction SilentlyContinue
+                if ($props.DisplayName -match '^WinRAR(\s|$)') {
+                    $result = [PSCustomObject]@{
+                        DisplayName = $props.DisplayName
+                        DisplayVersion = $props.DisplayVersion
+                        UninstallString = $props.UninstallString
+                        Publisher = $props.Publisher
+                        InstallLocation = $props.InstallLocation
+                        RegistryKey = $p
+                    }
+                }
+            }
+        }
+    }
+    return $result
+}
+
+function Test-VersionGe {
+    param([Parameter(Mandatory)][Version]$Current,[Parameter(Mandatory)][Version]$Minimum)
+    return ($Current -ge $Minimum)
+}
+
+function Get-Installer {
+    param(
+        [Parameter(Mandatory)][string]$Url,
+        [Parameter(Mandatory)][string]$OutFile,
+        [string]$ExpectedSha256
+    )
+    Write-Info "Downloading $Url ..."
+    Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -TimeoutSec 600
+
+    if ($ExpectedSha256) {
+        Write-Info "Validating SHA-256 against expected value..."
+        $comp = (Get-FileHash -Path $OutFile -Algorithm SHA256).Hash.ToLower()
+        if ($comp -ne $ExpectedSha256.ToLower()) {
+            throw "SHA-256 mismatch. Expected: $ExpectedSha256, Got: $comp"
+        } else {
+            Write-Info "SHA-256 OK."
+        }
+    }
+
+    Write-Info "Checking Authenticode signature..."
+    $sig = Get-AuthenticodeSignature -FilePath $OutFile
+    if ($sig.Status -ne 'Valid') {
+        Write-Warn "Signature status: $($sig.Status). Publisher: $($sig.SignerCertificate.Subject)"
+    } else {
+        Write-Info "Signature valid. Publisher: $($sig.SignerCertificate.Subject)"
+    }
+}
+
+function Install-WinRAR {
+    param(
+        [Parameter(Mandatory)][string]$InstallerPath
+    )
+    Write-Info "Launching silent installer (first try with '-s')..."
+    $proc = Start-Process -FilePath $InstallerPath -ArgumentList '-s' -PassThru -Wait -WindowStyle Hidden
+    if ($proc.ExitCode -ne 0) {
+        Write-Warn "Installer returned code $($proc.ExitCode). Retrying with '/S'..."
+        $proc2 = Start-Process -FilePath $InstallerPath -ArgumentList '/S' -PassThru -Wait -WindowStyle Hidden
+        if ($proc2.ExitCode -ne 0) {
+            throw "Installer failed. ExitCodes: $($proc.ExitCode), $($proc2.ExitCode)"
+        }
+    }
+    Write-Info "Installation completed."
+}
+
+function Stop-WinRARProcesses {
+    Get-Process -Name 'WinRAR','Rar','UnRAR' -ErrorAction SilentlyContinue | ForEach-Object {
+        Write-Info "Stopping process $($_.Name) (PID $($_.Id))"
+        $_ | Stop-Process -Force
+    }
+}
+
+function Ensure-ExchangeRule {
+    param(
+        [Parameter(Mandatory)][string]$RuleName,
+        [ValidateSet('Quarantine','Reject')][string]$Action = 'Quarantine'
+    )
+    Write-Info "Connecting to Exchange Online..."
+    try {
+        if (-not (Get-Module -Name ExchangeOnlineManagement -ListAvailable)) {
+            throw "ExchangeOnlineManagement module not found. Install-Module ExchangeOnlineManagement"
+        }
+        Import-Module ExchangeOnlineManagement -ErrorAction Stop
+        if (-not (Get-ConnectionInformation)) {
+            Connect-ExchangeOnline -ShowBanner:$false -ErrorAction Stop
+        }
+    } catch {
+        throw "Failed to connect to Exchange Online: $_"
+    }
+
+    $existing = Get-TransportRule -ErrorAction SilentlyContinue | Where-Object {$_.Name -eq $RuleName}
+    if ($null -ne $existing) {
+        Write-Info "Rule '$RuleName' already exists. Skipping creation."
+        return
+    }
+
+    $rarFamily = @('rar','r00','r01','r02','r03','r04','r05','r06','r07','r08','r09')
+    $params = @{
+        Name = $RuleName
+        FromScope = 'NotInOrganization'
+        AttachmentExtensionMatchesWords = $rarFamily
+        Mode = 'Enforce'
+        Comments = 'Mitigation: block/quarantine RAR archives from external senders.'
+        StopRuleProcessing = $true
+    }
+
+    if ($Action -eq 'Quarantine') {
+        $params['Quarantine'] = $true
+    } else {
+        $params['RejectMessageReasonText'] = 'RAR archives from external senders are blocked. Please resend using ZIP.'
+    }
+
+    New-TransportRule @params | Out-Null
+    Write-Info "Created rule '$RuleName' with action '$Action'."
+}
+
+function Expand-KnownFolders {
+    [PSCustomObject]@{
+        UserStartup   = [IO.Path]::Combine($Env:APPDATA, 'Microsoft\Windows\Start Menu\Programs\Startup')
+        CommonStartup = 'C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup'
+        Temp          = $Env:TEMP
+        LocalAppData  = $Env:LOCALAPPDATA
+    }
+}
+
+function Resolve-LnkTarget {
+    param([Parameter(Mandatory)][string]$LnkPath)
+    $wsh = New-Object -ComObject WScript.Shell
+    try {
+        $s = $wsh.CreateShortcut($LnkPath)
+        [PSCustomObject]@{
+            TargetPath = $s.TargetPath
+            Arguments  = $s.Arguments
+            WorkingDir = $s.WorkingDirectory
+            IconPath   = $s.IconLocation
+        }
+    } finally {
+        [System.Runtime.Interopservices.Marshal]::ReleaseComObject($wsh) | Out-Null
+    }
+}
+
+function Scan-StartupAndTemp {
+    param([int]$DaysBack = 14, [switch]$Remediate, [string]$LogFolder)
+
+    $outLnk = Join-Path $LogFolder "suspicious_startup_links.csv"
+    $outExe = Join-Path $LogFolder "suspicious_temp_executables.csv"
+    $quarantine = "C:\ProgramData\SecurityQuarantine\$(Get-Date -Format yyyyMMdd)"
+    if ($Remediate) { New-Item -ItemType Directory -Path $quarantine -Force | Out-Null }
+
+    $folders = Expand-KnownFolders
+
+    $lnkFindings = @()
+    foreach ($sf in @($folders.UserStartup, $folders.CommonStartup)) {
+        if (-not (Test-Path $sf)) { continue }
+        Get-ChildItem -Path $sf -Filter *.lnk -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            $meta = Resolve-LnkTarget -LnkPath $_.FullName
+            $suspicious = $false
+            $reason = @()
+
+            if ($meta.TargetPath -match '\\AppData\\Local\\Temp' -or
+                $meta.TargetPath -match '\\Temp\\' -or
+                $meta.TargetPath -like '\\\\*' -or
+                $meta.TargetPath -match '^([A-Z]:\\Users\\[^\\]+\\AppData\\Local)') {
+                $suspicious = $true; $reason += 'Target in TEMP/LOCALAPPDATA/UNC'
+            }
+
+            if ([IO.Path]::GetFileName($meta.TargetPath) -match '^(cmd|powershell|wscript|cscript)\.exe$' -and
+                ($meta.Arguments -match 'AppData|Temp|http|https|\\\.js|\.vbs|\.ps1')) {
+                $suspicious = $true; $reason += 'Interpreter with suspicious args'
+            }
+
+            if ($suspicious) {
+                $lnkFindings += [PSCustomObject]@{
+                    When         = Get-Date
+                    LnkPath      = $_.FullName
+                    TargetPath   = $meta.TargetPath
+                    Arguments    = $meta.Arguments
+                    Reasons      = ($reason -join '; ')
+                }
+                if ($Remediate) {
+                    $dest = Join-Path $quarantine ([IO.Path]::GetFileName($_.FullName))
+                    Move-Item -Path $_.FullName -Destination $dest -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+    }
+    if ($lnkFindings.Count) { $lnkFindings | Export-Csv -NoTypeInformation -Path $outLnk }
+
+    $cutoff = (Get-Date).AddDays(-1 * [Math]::Abs($DaysBack))
+    $exeFindings = @()
+    foreach ($root in @($folders.Temp, $folders.LocalAppData)) {
+        if (-not (Test-Path $root)) { continue }
+        Get-ChildItem -Path $root -Recurse -Include *.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.CreationTime -ge $cutoff -or $_.LastWriteTime -ge $cutoff } |
+            ForEach-Object {
+                $sig = Get-AuthenticodeSignature -FilePath $_.FullName
+                $publisher = if ($sig.SignerCertificate) { $sig.SignerCertificate.Subject } else { '' }
+                $isUnsignedOrUnknown = ($sig.Status -ne 'Valid') -or ($publisher -eq '')
+
+                if ($isUnsignedOrUnknown) {
+                    $exeFindings += [PSCustomObject]@{
+                        When         = Get-Date
+                        FilePath     = $_.FullName
+                        SizeKB       = [Math]::Round($_.Length/1KB,2)
+                        Created      = $_.CreationTime
+                        Modified     = $_.LastWriteTime
+                        SigStatus    = $sig.Status
+                        Publisher    = $publisher
+                    }
+                    if ($Remediate) {
+                        $dest = Join-Path $quarantine (($_.FullName -replace '[:\\\/]','_'))
+                        Move-Item -Path $_.FullName -Destination $dest -Force -ErrorAction SilentlyContinue
+                    }
+                }
+            }
+    }
+    if ($exeFindings.Count) { $exeFindings | Export-Csv -NoTypeInformation -Path $outExe }
+
+    [PSCustomObject]@{
+        SuspiciousLinks = $lnkFindings.Count
+        SuspiciousExecutables = $exeFindings.Count
+        QuarantinePath = if ($Remediate) { $quarantine } else { '' }
+        LnkCsv = if (Test-Path $outLnk) { $outLnk } else { '' }
+        ExeCsv = if (Test-Path $outExe) { $outExe } else { '' }
+    }
+}
+
+try {
+    Write-Info "Checking existing WinRAR installation..."
+    $info = Get-WinRARInfo
+    $needInstall = $true
+    if ($info -and $info.DisplayVersion) {
+        $current = [Version]$info.DisplayVersion
+        if (Test-VersionGe -Current $current -Minimum $MinVersion) {
+            Write-Info "WinRAR is present ($current) and meets >= $MinVersion. No update required."
+            $needInstall = $false
+        } else {
+            Write-Info "WinRAR found ($current), needs update to >= $MinVersion."
+        }
+    } else {
+        Write-Info "WinRAR not found—will install."
+    }
+
+    if ($needInstall) {
+        Stop-WinRARProcesses
+        $is64 = $env:PROCESSOR_ARCHITECTURE -eq 'AMD64'
+        $url  = if ($is64) { $DownloadUrl64 } else { $DownloadUrl32 }
+        $tmp  = Join-Path $env:TEMP ("winrar_installer_{0}.exe" -f ([IO.Path]::GetRandomFileName()))
+        Get-Installer -Url $url -OutFile $tmp -ExpectedSha256 $ExpectedSha256
+        Install-WinRAR -InstallerPath $tmp
+        Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+
+        $post = Get-WinRARInfo
+        if ($post.DisplayVersion) {
+            Write-Info "WinRAR now at version $($post.DisplayVersion)."
+            if ([Version]$post.DisplayVersion -lt $MinVersion) {
+                Write-Warn "Installed version is still < $MinVersion. Verify download URL/version."
+            }
+        } else {
+            Write-Warn "Could not verify WinRAR post-install from registry."
+        }
+    }
+
+    if ($CreateExchangeRule) {
+        Ensure-ExchangeRule -RuleName $ExchangeRuleName -Action $ExchangeAction
+    }
+
+    if ($ScanPersistence) {
+        $summary = Scan-StartupAndTemp -DaysBack $DaysBack -Remediate:$Remediate -LogFolder $LogFolder
+        Write-Info ("IOC sweep summary: {0}" -f ($summary | ConvertTo-Json -Compress))
+    }
+
+} catch {
+    Write-Err $_.Exception.Message
+    exit 1
+} finally {
+    Stop-Transcript | Out-Null
+}
+</code></pre>
+    </article>
+
+    <div class="grid two">
+      <article class="card">
+        <h3>Intune Detection (Minimum Version Check)</h3>
+        <pre class="line-numbers codeblock" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">$min = [Version]'7.13'
+$paths = @(
+  'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\',
+  'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\'
+)
+$ver = $null
+foreach ($root in $paths) {
+  if (Test-Path $root) {
+    Get-ChildItem $root | ForEach-Object {
+      $p = Join-Path $root $_.PSChildName
+      $props = Get-ItemProperty -Path $p -ErrorAction SilentlyContinue
+      if ($props.DisplayName -match '^WinRAR(\s|$)' -and $props.DisplayVersion) {
+        try { $ver = [Version]$props.DisplayVersion } catch {}
+      }
+    }
+  }
+}
+if ($ver -and $ver -ge $min) { exit 0 } else { exit 1 }</code></pre>
+      </article>
+
+      <article class="card">
+        <h3>Return Minimal JSON Summary (Optional)</h3>
+        <pre class="line-numbers codeblock" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">$info = @{ Script = 'WinRAR-713-Remediation'; Timestamp = (Get-Date) }
+$winrar = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+  Where-Object { $_.DisplayName -match '^WinRAR(\s|$)' } | Select-Object -First 1)
+$info.Version = $winrar.DisplayVersion
+$info | ConvertTo-Json -Compress</code></pre>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+<section id="results" class="section">
+  <div class="container">
+    <h2>Results &amp; Outcomes</h2>
+
+    <div class="grid cards">
+
+      <article class="card">
+        <h3>Operational Outcomes</h3>
+        <ul>
+          <li>Fleet uplifted to <strong>WinRAR v7.13+</strong> with <em>silent, low‑impact</em> installs.</li>
+          <li>Optional <strong>Exchange transport rule</strong> reduced exposure to external <code>.rar</code> payloads.</li>
+          <li>IOC sweep surfaced <em>recent, unsigned</em> executables in TEMP/LOCALAPPDATA for IR review.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h3>Validation &amp; Telemetry</h3>
+        <ul>
+          <li>Version compliance verified via Intune detection or registry sampling.</li>
+          <li>Exchange transport rule hit‑rate monitored in Message Trace/Reports.</li>
+          <li>CSV exports &amp; transcript logs centralized for audit and follow‑up.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h3>Business Value</h3>
+        <ul>
+          <li>Accelerated time‑to‑remediate for a third‑party software exposure.</li>
+          <li>Reduced incident volume tied to legacy WinRAR builds and inbound archives.</li>
+          <li>Repeatable playbook for future CVE‑driven application updates.</li>
+        </ul>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+
+<section id="lessons" class="section alt">
+  <div class="container">
+    <h2>Challenges &amp; Lessons Learned</h2>
+
+    <ul>
+      <li><strong>Silent switches &amp; exit codes:</strong> Some vendor installers vary by build; implement fallback logic and error handling.</li>
+      <li><strong>Signature &amp; hash validation:</strong> Prefer validated hashes and always check Authenticode publisher metadata.</li>
+      <li><strong>Exchange permissions:</strong> Transport rule creation requires appropriate RBAC and change governance.</li>
+      <li><strong>IOC quarantine:</strong> Coordinate with IR to avoid destructive actions; maintain clear evidence paths.</li>
+    </ul>
+
+    <h3>Security &amp; Compliance Considerations</h3>
+    <ul>
+      <li>Log transcripts to a secured location; avoid sensitive data in logs.</li>
+      <li>Document rollback and exception handling (e.g., line‑of‑business dependencies).</li>
+      <li>Review legal/GRC guidance for email inspection &amp; quarantine policies.</li>
+    </ul>
+  </div>
+</section>
+
+
+<section id="next-steps" class="section">
+  <div class="container">
+    <h2>Next Steps &amp; Enhancements</h2>
+
+    <ul>
+      <li>Automate <strong>hash intake</strong> from a trusted feed and enforce verification by default.</li>
+      <li>Integrate <strong>Defender for Endpoint</strong> or SIEM telemetry for IOC correlations.</li>
+      <li>Parameterize download channel and support <strong>vendor mirror fallback</strong>.</li>
+      <li>Publish <strong>Policy‑as‑Code</strong> for transport rules (review/approval workflows).</li>
+      <li>Expand sweep to include <code>Run</code>/<code>RunOnce</code> keys and scheduled tasks (read‑only by default).</li>
+    </ul>
+  </div>
+</section>
+
+
+<section id="resources" class="section alt">
+  <div class="container">
+    <h2>Resources &amp; Links</h2>
+
+    <div class="cta-group">
+      <div class="cta">
+        <a class="btn btn-primary" href="full-list-automation-scripting.html">Automation + Scripting Overview</a>
+        <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+        <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">Scripting Repository</a>
+        <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=WinRAR%207.13%20Remediation%20Case%20Study">Email</a>
+        <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+
+<script>
+(() => {
+  const storageKey = 'theme';
+  const docEl = document.documentElement;
+
+  const btn = document.getElementById('theme-button');
+  const label = document.getElementById('theme-button-label');
+  const menu = document.getElementById('theme-menu');
+  const options = menu?.querySelectorAll('.theme-option');
+
+  if (!btn || !menu || !options?.length) return;
+
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  const getSystem = () => (mql.matches ? 'dark' : 'light');
+  const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+  function apply(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      docEl.setAttribute('data-theme', mode);
+    } else {
+      docEl.removeAttribute('data-theme');
+    }
+    const effective = (mode === 'auto') ? getSystem() : mode;
+    docEl.style.colorScheme = effective;
+
+    label.textContent = mode[0].toUpperCase() + mode.slice(1);
+    options.forEach(opt => {
+      const checked = (opt.dataset.value === mode);
+      opt.setAttribute('aria-checked', String(checked));
+    });
+  }
+
+  apply(getMode());
+
+  mql.addEventListener?.('change', () => {
+    if (getMode() === 'auto') apply('auto');
+  });
+
+  function openMenu() {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const current = menu.querySelector('.theme-option[aria-checked="true"]');
+    (current || options[0]).focus();
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden ? openMenu() : closeMenu();
+  });
+
+  function selectValue(value) {
+    localStorage.setItem(storageKey, value);
+    apply(value);
+    closeMenu();
+  }
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => selectValue(opt.dataset.value));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!menu.hidden && e.key === 'Tab') { closeMenu(); }
+  });
+})();
+</script>
+
+
+<script>
+(() => {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/index.html')) ||
+      (candidate.endsWith('/index.html') && path === candidate.replace('/index.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle (only show button on small screens)
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Close when clicking outside (mobile only)
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+
+<script>
+(() => {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('.toc-section').forEach(d => { d.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+
+<script>
+/**
+ * Sidebar TOC Search
+ * - Filters section titles and items; accessible live status and session persistence.
+ */
+(() => {
+  const sidebar = document.getElementById('site-sidebar');
+  if (!sidebar) return;
+
+  const input  = sidebar.querySelector('#toc-search-input');
+  const theClear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const buildIndex = () => sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const sectionTitle = (summaryLink?.textContent || '').trim();
+    if (summaryLink && !summaryLink.dataset.labelOriginal) {
+      summaryLink.dataset.labelOriginal = sectionTitle;
+    }
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const label = (a?.textContent || '').trim();
+      if (a && !a.dataset.labelOriginal) a.dataset.labelOriginal = label;
+
+      return { li, a, label, labelNorm: normalize(label) };
+    });
+
+    return { sec, summaryLink, sectionTitle, sectionTitleNorm: normalize(sectionTitle), items };
+  });
+
+  const index = buildIndex();
+
+  const updateStatus = (visibleSections, visibleItems, q) => {
+    if (!status) return;
+    if (!q) { status.textContent = ''; return; }
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+  };
+
+  const persist = (q) => { try { sessionStorage.setItem('tocQuery', q || ''); } catch {} };
+  const restore = () => { try { return sessionStorage.getItem('tocQuery') || ''; } catch { return ''; } };
+  const toggleClear = (on) => { if (!theClear) return; theClear.style.visibility = on ? 'visible' : 'hidden'; theClear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim();
+    const q = normalize(qRaw);
+
+    // Reset visuals
+    index.forEach(({summaryLink, items}) => {
+      if (summaryLink && summaryLink.dataset.labelOriginal) {
+        summaryLink.textContent = summaryLink.dataset.labelOriginal;
+      }
+      items.forEach(({a}) => {
+        if (a && a.dataset.labelOriginal) a.textContent = a.dataset.labelOriginal;
+      });
+    });
+
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) {
+      updateStatus(sections.length, childLis.length, '');
+      persist('');
+      toggleClear(false);
+      return;
+    }
+
+    let visibleSections = 0;
+    let visibleItems    = 0;
+
+    index.forEach(({sec, summaryLink, sectionTitleNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+
+      if (sectionTitleMatch) {
+        items.forEach(({li, a}) => {
+          showLi(li, true);
+          if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+          visibleItems++;
+        });
+        showSection(sec, true);
+        sec.open = true;
+        visibleSections++;
+        return;
+      }
+
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        if (labelMatch) {
+          showLi(li, true);
+          // lightweight highlight
+          const original = a.dataset.labelOriginal || a.textContent;
+          const i = labelNorm.indexOf(q);
+          if (i > -1) {
+            const before = original.slice(0, i);
+            const hit = original.slice(i, i + q.length);
+            const after = original.slice(i + q.length);
+            a.innerHTML = `${before}<mark class="hit">${hit}</mark>${after}`;
+          }
+          anyChildMatch = true;
+          visibleItems++;
+        } else {
+          showLi(li, false);
+          if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+        }
+      });
+
+      showSection(sec, anyChildMatch);
+      if (anyChildMatch) {
+        sec.open = true;
+        visibleSections++;
+      }
+    });
+
+    updateStatus(visibleSections, visibleItems, qRaw);
+    persist(qRaw);
+    toggleClear(true);
+  };
+
+  // Events
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  theClear?.addEventListener('click', () => { input.value = ''; input.focus(); applyFilter(''); });
+
+  // Keyboard: Ctrl/Cmd+K to focus, Esc to clear if focused
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+    if (e.key === 'Escape' && document.activeElement === input) {
+      e.preventDefault();
+      theClear?.click();
+    }
+  });
+
+  // Restore session query
+  const last = restore();
+  if (last) {
+    input.value = last;
+    applyFilter(last);
+  } else {
+    toggleClear(false);
+  }
+})();
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-powershell.min.js"></script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/normalize-whitespace/prism-normalize-whitespace.min.js"></script>
+
+<script>
+/* Normalize indentation/whitespace */
+if (window.Prism && Prism.plugins && Prism.plugins.NormalizeWhitespace) {
+  Prism.plugins.NormalizeWhitespace.setDefaults({
+    'remove-trailing': true,
+    'remove-indent': true,
+    'left-trim': true,
+    'right-trim': true
+  });
+}
+
+/* Auto-apply line numbers to all blocks that declare a language
+   and add Copy labels for consistency */
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('pre > code[class*="language-"]').forEach(code => {
+    const pre = code.parentElement;
+    pre.classList.add('line-numbers', 'codeblock');
+    pre.setAttribute('data-prismjs-copy', 'Copy');
+    pre.setAttribute('data-prismjs-copy-success', 'Copied!');
+    if (!code.textContent.endsWith('\n')) {
+      code.textContent += '\n'; // ensure last line counts
+    }
+  });
+
+  // Highlight all once DOM is ready
+  if (window.Prism && Prism.highlightAll) {
+    Prism.highlightAll();
+  }
+});
+</script>
+
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0  0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>

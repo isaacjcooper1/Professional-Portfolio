@@ -1,0 +1,1025 @@
+/* =========================
+   THEME SYSTEM (light/dark/auto)
+   ========================= */
+:root{
+  /* Light (default) */
+  --bg:#ffffff;
+  --surface:#f6f8fb;
+  --text:#1f2937;
+  --muted:#6b7280;
+  --brand:#0a66c2;
+  --brand-600:#0d4ea6;
+  --accent:#0ea5e9;
+  --border:#e5e7eb;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 12px rgba(0,0,0,.06);
+
+  /* Theme-aware chips + code (light) */
+  --chip-bg:#eef2f7;
+  --chip-text:#374151;
+  --chip-shadow:rgba(0,0,0,.12);
+
+  --code-bg:#f5f7fb;
+  --code-text:#111827;
+  --code-border:#e5e7eb;
+
+  /* Layout variables */
+  --sidebar-w: 280px;
+  --header-h: 64px;
+
+  /* Header + Sidebar background (light) */
+  --header-bg: #f3f4f6;  /* gray-100 */
+  --sidebar-bg: #f3f4f6; /* gray-100 */
+}
+
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f141a;
+    --surface:#161b22;
+    --text:#e5e7eb;
+    --muted:#9aa4b2;
+    --border:#273142;
+
+    --brand:#0a66c2;
+    --brand-600:#0d4ea6;
+
+    --chip-bg:#121720;
+    --chip-text:#cfd6df;
+    --chip-shadow:rgba(0,0,0,.25);
+
+    --code-bg:#0b1020;
+    --code-text:#e5e7eb;
+    --code-border:#0b1020;
+
+    /* Header + Sidebar background (dark) */
+    --header-bg: #1f2937;  /* gray-800 */
+    --sidebar-bg: #111827; /* gray-900 */
+  }
+}
+
+/* Force theme via [data-theme] set by JS */
+html[data-theme="light"]{
+  --bg:#ffffff; --surface:#f6f8fb; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb;
+  --brand:#0a66c2; --brand-600:#0d4ea6;
+  --chip-bg:#eef2f7; --chip-text:#374151; --chip-shadow:rgba(0,0,0,.12);
+  --code-bg:#f5f7fb; --code-text:#111827; --code-border:#e5e7eb;
+
+  --header-bg: #f3f4f6;  /* gray-100 */
+  --sidebar-bg: #f3f4f6; /* gray-100 */
+}
+html[data-theme="dark"]{
+  --bg:#0f141a; --surface:#161b22; --text:#e5e7eb; --muted:#9aa4b2; --border:#273142;
+  --brand:#0a66c2; --brand-600:#0d4ea6;
+  --chip-bg:#121720; --chip-text:#cfd6df; --chip-shadow:rgba(0,0,0,.25);
+  --code-bg:#0b1020; --code-text:#e5e7eb; --code-border:#0b1020;
+
+  --header-bg: #1f2937;  /* gray-800 */
+  --sidebar-bg: #111827; /* gray-900 */
+}
+
+/* =========================
+   Base + Layout
+   ========================= */
+*{box-sizing:border-box}
+html,body{padding:0;margin:0; background:var(--bg); color:var(--text)}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+img{max-width:100%;height:auto}
+
+.container{max-width:1280px;margin:0 auto;padding:0 24px}
+@media (min-width:1440px){.container{max-width:1360px}}
+@media (min-width:1680px){.container{max-width:1440px}}
+.container.narrow{max-width:960px}
+
+/* =========================
+   Header
+   ========================= */
+.site-header{
+  position:sticky;
+  top:0;
+  border-bottom:1px solid var(--border);
+  z-index:50;
+  backdrop-filter:saturate(140%) blur(4px);
+
+  background: var(--header-bg) !important;
+  color: var(--text) !important;
+}
+html:not([data-theme="dark"]) .site-header{ background: var(--header-bg) !important; }
+html[data-theme="dark"] .site-header{ background: var(--header-bg) !important; }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme]) .site-header{ background: var(--header-bg) !important; }
+}
+
+.header-inner{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.site-header .container{max-width:1280px;padding-left:24px;padding-right:24px}
+@media (min-width:1440px){.site-header .container{max-width:1360px}}
+@media (min-width:1680px){.site-header .container{max-width:1440px}}
+
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text);text-decoration:none}
+.brand img{width:28px;height:28px}
+
+/* Force header text/links to theme text color */
+.site-header .brand,
+.site-header .brand span,
+.site-header .nav a,
+.site-header .nav .btn,
+.site-header .theme-button,
+.site-header *{
+  color: var(--text) !important;
+}
+
+.nav{list-style:none;display:flex;gap:18px;margin:0;padding:0}
+.nav a{color:var(--text);text-decoration:none}
+.nav a:hover{color:var(--brand) !important}
+
+header .nav li:last-child > a{
+  background:var(--brand);
+  color:#fff !important;
+  border-color:var(--brand);
+}
+header .nav li:last-child > a:hover{
+  background:var(--brand-600);
+  border-color:var(--brand-600);
+}
+
+/* =========================
+   Hero (centered) + Headings
+   ========================= */
+.hero{display:flex;align-items:center;min-height:44vh;padding:48px 0;background:transparent}
+.hero .container{text-align:center;margin-left:auto;margin-right:auto}
+.hero h1,.hero .lead{margin-left:auto;margin-right:auto;max-width:180ch}
+
+.cta{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap}
+.cta-group{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:22px}
+.cta-group .cta{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;row-gap:10px}
+
+h1,h2,h3,h4,h5,h6{text-align:center;margin-left:auto;margin-right:auto}
+
+/* =========================
+   Sections / Grids / Cards
+   ========================= */
+.section{padding:56px 0;background:transparent}
+.section.alt{background:var(--surface)}
+.section .container > p,
+.section .container > .lead{max-width:90%}
+
+.grid.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media (max-width:900px){.grid.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.grid.cards{grid-template-columns:1fr}}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 1px 2px rgba(0,0,0,.25),0 12px 24px rgba(0,0,0,.14);
+  padding:16px;
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  position:relative;
+  transition:
+    transform .18s cubic-bezier(.2,.7,.3,1),
+    box-shadow .18s cubic-bezier(.2,.7,.3,1),
+    border-color .18s ease;
+  will-change:transform,box-shadow;
+  overflow:visible;
+}
+.card h3{margin:0}
+.card .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.card .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto}
+
+/* Haptic + glow card effects */
+@media (hover:hover){
+  .card::after{
+    content:"";position:absolute;inset:-2px;border-radius:14px;pointer-events:none;opacity:0;
+    transition:opacity .18s ease,filter .18s ease;
+    box-shadow:0 0 0 0 rgba(10,102,194,0),0 0 0 0 rgba(10,102,194,0);
+    filter:blur(0px);
+  }
+  .card:hover{
+    transform:translateY(-4px) scale(1.01);
+    box-shadow:0 2px 4px rgba(0,0,0,.28),0 14px 28px rgba(0,0,0,.20);
+    border-color:color-mix(in srgb, var(--border) 70%, var(--brand) 30%);
+  }
+  .card:hover::after{
+    opacity:1;filter:blur(8px);
+    box-shadow:
+      0 0 18px 4px color-mix(in srgb, var(--brand) 60%, transparent),
+      0 0 36px 10px color-mix(in srgb, var(--brand) 35%, transparent);
+  }
+  .card:active{
+    transform:translateY(1px) scale(.995);
+    box-shadow:0 2px 6px rgba(0,0,0,.28),0 8px 18px rgba(0,0,0,.20);
+  }
+  .card:has(.btn:hover),
+  .card:has(a:hover),
+  .card:has(button:hover),
+  .card:has(.btn:focus-visible),
+  .card:has(a:focus-visible),
+  .card:has(button:focus-visible){
+    transform:none;
+    box-shadow:0 1px 2px rgba(0,0,0,.25),0 12px 24px rgba(0,0,0,.14);
+    border-color:var(--border);
+  }
+  .card:has(.btn:hover)::after,
+  .card:has(a:hover)::after,
+  .card:has(button:hover)::after,
+  .card:has(.btn:focus-visible)::after,
+  .card:has(a:focus-visible)::after,
+  .card:has(button:focus-visible)::after{
+    opacity:0;filter:blur(0);
+  }
+}
+.card.card--child-hover{
+  transform:none !important;
+  box-shadow:0 1px 2px rgba(0,0,0,.25),0 12px 24px rgba(0,0,0,.14) !important;
+  border-color:var(--border) !important;
+}
+.card.card--child-hover::after{opacity:0 !important;filter:blur(0) !important}
+@media (prefers-reduced-motion: reduce){
+  .card{transition:none}
+  .card:hover,.card:active{
+    transform:none;
+    box-shadow:0 1px 2px rgba(0,0,0,.25),0 12px 24px rgba(0,0,0,.14);
+  }
+  .card::after{transition:none}
+}
+
+/* =========================
+   Meta chips + pill list (theme-aware)
+   ========================= */
+.pill-list{display:flex;gap:10px;flex-wrap:wrap;padding-left:0;list-style:none}
+.pill-list li,
+.card .meta span{
+  display:inline-block;
+  padding:6px 12px;
+  border-radius:999px;
+  background:var(--chip-bg);
+  border:1px solid var(--border);
+  color:var(--chip-text);
+  box-shadow:0 2px 0 var(--chip-shadow);
+  font-size:.95rem;line-height:1.25rem;white-space:nowrap;
+}
+
+/* =========================
+   Code Blocks
+   ========================= */
+pre.code{
+  background:var(--code-bg);color:var(--code-text);
+  padding:14px;border-radius:10px;overflow:auto;
+  border:1px solid var(--code-border);
+}
+
+/* =========================
+   Buttons (haptic)
+   ========================= */
+.btn{
+  display:inline-block;border-radius:10px;padding:10px 14px;text-decoration:none;
+  border:1px solid transparent;font-weight:600;
+  transition:
+    transform .14s cubic-bezier(.2,.7,.3,1),
+    box-shadow .14s cubic-bezier(.2,.7,.3,1),
+    background-color .14s ease,
+    border-color .14s ease,
+    color .14s ease;
+  will-change:transform,box-shadow;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.btn:hover{
+  transform:translateY(-2px) scale(1.01);
+  box-shadow:0 10px 24px rgba(0,0,0,.25);
+}
+.btn:active{
+  transform:translateY(1px) scale(.985);
+  box-shadow:0 4px 12px rgba(0,0,0,.25);
+}
+@media (prefers-reduced-motion: reduce){
+  .btn{transition:none}
+  .btn:hover,.btn:active{transform:none;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+}
+.btn-primary{background:var(--brand);color:#fff;border:1px solid var(--brand)}
+.btn-primary:hover{background:var(--brand-600);border-color:var(--brand-600)}
+.btn-secondary,.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover,.btn-ghost:hover{border-color:#3a475b}
+.btn-link{color:var(--brand);text-decoration:none}
+.btn-link:hover{color:var(--brand-600)}
+
+/* =========================
+   Contact section + QR
+   ========================= */
+#contact.section.alt{background:var(--surface)}
+#contact .lead{max-width:62ch;margin-inline:auto}
+
+.contact-card{display:grid;gap:14px;margin:24px auto 0;max-width:780px}
+
+.contact-item,
+.contact-item:visited,
+.contact-item:focus{
+  display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;
+  padding:14px 16px;border:1px solid var(--border);border-radius:12px;
+  background:linear-gradient(0deg, color-mix(in srgb, var(--surface) 90%, transparent) 0%, transparent 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,.22), 0 10px 22px rgba(0,0,0,.10);
+  text-decoration:none;color:var(--text);position:relative;overflow:hidden;
+}
+@media (hover:hover){
+  .contact-item:hover{
+    transform:translateY(-2px);
+    border-color:color-mix(in srgb, var(--border) 60%, var(--brand) 40%);
+    box-shadow:0 4px 12px rgba(0,0,0,.24), 0 16px 28px rgba(0,0,0,.14);
+  }
+  .contact-item:hover::after{opacity:1}
+}
+.contact-item::after{
+  content:"";position:absolute;inset:-2px;border-radius:14px;opacity:0;pointer-events:none;
+  box-shadow:
+    0 0 16px 4px color-mix(in srgb, var(--brand) 45%, transparent),
+    0 0 36px 8px color-mix(in srgb, var(--brand) 25%, transparent);
+  transition:opacity .18s ease, filter .18s ease;
+  filter:blur(6px);
+}
+.contact-item:focus-visible{outline:3px solid color-mix(in srgb, var(--brand) 70%, transparent);outline-offset:2px}
+.contact-item--button{width:100%;cursor:pointer;text-align:left;background:color-mix(in srgb, var(--surface) 92%, transparent)}
+
+.contact-icon{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:10px;background:color-mix(in srgb, var(--brand) 12%, var(--surface));color:var(--text);border:1px solid var(--border)}
+.contact-icon svg{width:22px;height:22px;display:block;stroke:currentColor}
+
+.contact-body{display:grid;gap:2px;min-width:0;text-align:left}
+.contact-label{font-size:.9rem;color:var(--muted)}
+.contact-value{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contact-cta{font-weight:600;color:var(--brand);white-space:nowrap}
+
+.contact-actions{margin-top:18px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+
+/* QR */
+.qr-card{
+  margin:26px auto 0;padding:16px;border:1px solid var(--border);border-radius:12px;
+  background:color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow:0 1px 2px rgba(0,0,0,.12);max-width:780px;
+}
+.qr-panel{margin-top:12px}
+.qr-panel img{
+  display:block;margin:0 auto;border-radius:12px;background:#fff;padding:6px;border:1px solid var(--border)
+}
+.qr-actions{margin-top:12px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+
+/* =========================
+   Theme button + popover menu
+   ========================= */
+.theme-control{position:relative}
+.theme-button{
+  display:inline-flex;align-items:center;gap:.5rem;padding:8px 12px;border-radius:8px;
+  color:var(--text);border:1px solid var(--border);background:transparent;
+}
+.theme-button:hover{border-color:#3a475b}
+.theme-button-icon{font-size:1rem;opacity:.9}
+.theme-button-label{font-weight:600}
+.theme-button-caret{font-size:.8rem;opacity:.8}
+
+.theme-menu{
+  position:absolute;right:0;top:calc(100% + 8px);min-width:160px;padding:6px;margin:0;list-style:none;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  box-shadow:0 12px 28px rgba(0,0,0,.28);z-index:2000;
+}
+.theme-menu[hidden]{display:none}
+.theme-option{
+  display:flex;width:100%;gap:.5rem;align-items:center;justify-content:space-between;
+  background:transparent;border:0;color:var(--text);font:inherit;text-align:left;
+  padding:10px 10px;border-radius:8px;cursor:pointer;
+}
+.theme-option:hover,.theme-option:focus{
+  outline:none;background:color-mix(in srgb, var(--surface) 80%, var(--text) 20% / 8%);
+}
+.theme-option[aria-checked="true"]::after{content:"✓";font-weight:700;color:var(--brand)}
+@media (max-width:480px){.theme-menu{right:auto;left:0}}
+
+/* =========================
+   Footer
+   ========================= */
+.site-footer{border-top:1px solid var(--border);padding:18px 0;color:var(--muted);font-size:14px;background:transparent}
+
+/* =========================
+   Utilities
+   ========================= */
+.muted{color:var(--muted)}
+.small{font-size:.925rem}
+.sr-only{
+  position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;
+  margin:-1px !important;overflow:hidden !important;clip:rect(0,0,0,0) !important;
+  white-space:nowrap !important;border:0 !important;
+}
+
+/* =========================
+   Diagram (SVG) theme-aware styles
+   ========================= */
+.diagram { color: #0f172a; }
+html[data-theme="dark"] .diagram { color: #e5e7eb; }
+.diagram .box { fill: #dce6f2; stroke: currentColor; }
+html[data-theme="dark"] .diagram .box { fill: #1f2937; stroke: #e5e7eb; }
+.diagram .arrow,
+.diagram .box { vector-effect: non-scaling-stroke; }
+.diagram .label,
+.diagram .caption { fill: currentColor; }
+
+/* Auto theme fallback when no explicit data-theme */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .diagram { color: #e5e7eb; }
+  :root:not([data-theme]) .diagram .box { fill: #1f2937; stroke: #e5e7eb; }
+}
+
+/* Scrollable code blocks */
+pre code {
+  display: block;
+  max-height: 450px;
+  overflow-y: auto;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* =========================
+   SIDEBAR TOC (Left Toolbar)
+   ========================= */
+
+/* Sidebar stretches to the top and sits above the header on the left */
+body.has-sidebar { padding-left: var(--sidebar-w); }
+
+.sidebar{
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--sidebar-bg) !important;
+  color: var(--text) !important;
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  z-index: 60;
+
+  /* Keep content pinned to the top */
+  display: flex;
+  flex-direction: column;
+}
+
+/* NEW: Sidebar top (brand + search) */
+.sidebar-top{
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar-bg) !important;
+}
+.sidebar-brand{
+  display:inline-flex; align-items:center; gap:10px;
+  font-weight:700; text-decoration:none; color:var(--text) !important;
+  margin: 2px 2px 10px;
+}
+.sidebar-brand img{ width:24px; height:24px; display:block; }
+.sidebar-brand-text{ font-size:1rem; }
+
+/* Search control */
+.toc-search{
+  position:relative; display:flex; align-items:center;
+  margin: 0 2px 2px;
+}
+.toc-search input{
+  width:100%; padding:10px 36px 10px 12px;
+  border-radius:999px;
+  background: color-mix(in srgb, var(--surface) 85%, var(--sidebar-bg));
+  color: var(--text);
+  border: 1px solid var(--border);
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.toc-search input::placeholder{ color: color-mix(in srgb, var(--muted) 80%, transparent); }
+.toc-search input:focus{
+  border-color: color-mix(in srgb, var(--brand) 60%, var(--border));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent) inset,
+    0 8px 20px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+
+/* Clear (X) button */
+.toc-search .toc-search-clear{
+  position:absolute; right:6px; top:50%; transform: translateY(-50%);
+  width:28px; height:28px; border-radius:50%;
+  border:1px solid var(--border); background:transparent; color:var(--text);
+  display:inline-grid; place-items:center; cursor:pointer;
+  opacity:.85; transition: opacity .15s ease, border-color .15s ease, background-color .15s ease;
+  visibility: hidden; /* JS toggles this when there is a query */
+}
+.toc-search .toc-search-clear:hover{
+  opacity:1;
+  background: color-mix(in srgb, var(--surface) 75%, var(--text) 25% / 6%);
+  border-color: color-mix(in srgb, var(--brand) 50%, var(--border));
+}
+
+/* Status region (screen reader only) */
+.toc-search-status{ /* currently sr-only via utility */ }
+
+/* Scroll container: top-aligned content */
+.sidebar .sidebar-scroll{
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 10px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+/* If any legacy sidebar header exists, hide it (no "Site Navigation"/breadcrumbs) */
+.sidebar .sidebar-header{ display:none !important; }
+
+/* ===== Bullet/marker removal in sidebar (robust across browsers) ===== */
+.sidebar ul,
+.sidebar li{
+  list-style: none !important;
+}
+.sidebar li::marker{ content:"" !important; }    /* Firefox */
+.sidebar li::before{ content:none !important; }  /* In case any lib adds pseudo bullets */
+
+/* Tree styles */
+.toc-tree{ padding:0; margin:0; }
+.toc-section{ margin:10px 0 12px; }
+
+/* Section headers (dropdowns) - pill/oval + caret right */
+.toc-section > summary{
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: 12px 14px;
+  border-radius: 999px;  /* pill */
+  cursor: pointer;
+  background: color-mix(in srgb, var(--brand) 18%, var(--sidebar-bg));
+  border: 1px solid color-mix(in srgb, var(--brand) 60%, var(--border));
+  font-weight: 700;
+  list-style: none !important;
+  color: var(--text) !important;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.toc-section > summary::-webkit-details-marker{ display:none !important; } /* Chrome/Safari */
+.toc-section > summary::marker{ content:"" !important; }                    /* Firefox */
+
+/* Keep header text left-aligned; caret on the right */
+.toc-section > summary .section-link{
+  color: inherit !important;
+  text-decoration: none;
+  flex: 1;       /* text uses left space */
+  pointer-events: none; /* single-click toggles only; double-click handled in JS */
+}
+.toc-section > summary::after{
+  content: "▾";
+  margin-left: auto;
+  font-size: .95rem;
+  opacity: .9;
+  transform: rotate(0deg);
+  transition: transform .15s ease;
+}
+.toc-section[open] > summary::after{ transform: rotate(180deg); }
+
+/* Child list inside a section */
+.toc-group{
+  margin: 10px 0 2px 0;
+  padding: 8px 0 0 14px;
+  border-left: 1.5px dashed color-mix(in srgb, var(--border) 70%, var(--text) 30% / 12%);
+}
+
+/* Links (child items) - pill/oval */
+.toc-link{
+  display: flex;               /* allow icon + text */
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin: 2px 0;
+  border-radius: 999px; /* pill */
+  color: var(--text) !important;
+  text-decoration: none;
+  position: relative;
+  transition:
+    box-shadow .14s ease,
+    background-color .14s ease,
+    color .14s ease,
+    text-decoration-color .14s ease;
+}
+.toc-link:hover{
+  background: color-mix(in srgb, var(--surface) 70%, var(--text) 30% / 6%);
+}
+
+/* Active page */
+.toc-link[aria-current="page"]{
+  background: color-mix(in srgb, var(--brand) 16%, var(--surface));
+  color: var(--text) !important;
+  border: 1px solid color-mix(in srgb, var(--brand) 50%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 12%, transparent) inset;
+  position: relative;
+}
+.toc-link[aria-current="page"]::before{
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--brand);
+}
+
+/* Hover glow + underline for child links */
+@media (hover:hover){
+  .toc-link:hover{
+    background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+    box-shadow:
+      0 1px 8px color-mix(in srgb, var(--brand) 16%, transparent),
+      0 6px 12px color-mix(in srgb, var(--brand) 12%, transparent);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in srgb, var(--brand) 70%, transparent);
+  }
+}
+
+/* Focus-visible for child links (keyboard users) */
+.toc-link:focus-visible{
+  outline: none;
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+  box-shadow:
+    0 1px 8px color-mix(in srgb, var(--brand) 18%, transparent),
+    0 6px 14px color-mix(in srgb, var(--brand) 14%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--brand) 36%, transparent) inset;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--brand) 75%, transparent);
+}
+
+/* Responsive: slide-down overlay (if using mobile toggle) */
+@media (max-width: 900px){
+  :root{ --sidebar-w: 100vw; }
+  body.has-sidebar{ padding-left: 0; }
+
+  .sidebar{
+    left: 0;
+    right: 0;
+    width: 100%;
+    transform: translateY(calc(-100% - 8px));
+    transition: transform .2s ease;
+  }
+  .sidebar.is-open{ transform: translateY(0); }
+}
+
+/* =========================
+   TOC sections: glow on hover/focus
+   ========================= */
+.toc-section > summary {
+  transition:
+    box-shadow .18s ease,
+    border-color .18s ease,
+    background-color .18s ease,
+    transform .12s ease;
+}
+@media (hover:hover){
+  .toc-section > summary:hover{
+    background: color-mix(in srgb, var(--brand) 24%, var(--sidebar-bg));
+    border-color: color-mix(in srgb, var(--brand) 70%, var(--border));
+    box-shadow:
+      0 2px 10px color-mix(in srgb, var(--brand) 25%, transparent),
+      0 8px 24px color-mix(in srgb, var(--brand) 18%, transparent),
+      0 0 0 2px color-mix(in srgb, var(--brand) 28%, transparent) inset;
+  }
+}
+.toc-section > summary:focus-visible{
+  outline: none;
+  background: color-mix(in srgb, var(--brand) 26%, var(--sidebar-bg));
+  border-color: color-mix(in srgb, var(--brand) 75%, var(--border));
+  box-shadow:
+    0 2px 10px color-mix(in srgb, var(--brand) 28%, transparent),
+    0 10px 28px color-mix(in srgb, var(--brand) 22%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--brand) 36%, transparent) inset;
+}
+.toc-section > summary:active{
+  transform: translateY(1px);
+  box-shadow:
+    0 1px 6px color-mix(in srgb, var(--brand) 22%, transparent),
+    0 6px 18px color-mix(in srgb, var(--brand) 16%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--brand) 26%, transparent) inset;
+}
+
+/* ===== ACTIVE SECTION (details[open]) with accent tint ===== */
+.toc-section[open] > summary{
+  background: color-mix(in srgb, var(--accent) 22%, var(--sidebar-bg));
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  box-shadow:
+    0 2px 12px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 12px 28px color-mix(in srgb, var(--accent) 20%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent) inset;
+}
+@media (hover:hover){
+  .toc-section[open] > summary:hover{
+    background: color-mix(in srgb, var(--accent) 26%, var(--sidebar-bg));
+    border-color: color-mix(in srgb, var(--accent) 80%, var(--border));
+    box-shadow:
+      0 4px 14px color-mix(in srgb, var(--accent) 32%, transparent),
+      0 16px 36px color-mix(in srgb, var(--accent) 24%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--accent) 34%, transparent) inset;
+  }
+}
+.toc-section[open] > summary:focus-visible{
+  background: color-mix(in srgb, var(--accent) 28%, var(--sidebar-bg));
+  border-color: color-mix(in srgb, var(--accent) 85%, var(--border));
+  box-shadow:
+    0 4px 14px color-mix(in srgb, var(--accent) 34%, transparent),
+    0 18px 40px color-mix(in srgb, var(--accent) 26%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 40%, transparent) inset;
+}
+
+/* =========================
+   Search highlights + tag hint
+   ========================= */
+mark.hit{
+  padding: 0 .15em; border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: inherit;
+}
+.tag-hint{
+  margin-left:.4rem;
+  padding:.1rem .45rem;
+  border-radius:999px;
+  font-size:.78rem;
+  line-height:1;
+  white-space:nowrap;
+  color: var(--chip-text);
+  background: var(--chip-bg);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 0 var(--chip-shadow);
+  vertical-align: middle;
+}
+
+/* Hide blocks when JS sets [hidden] */
+.toc-section[hidden],
+.toc-group > li[hidden]{
+  display: none !important;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce){
+  .toc-section > summary,
+  .toc-link{
+    transition: none;
+  }
+}
+
+/**********************************************
+ * COMPACT TOC SIDEBAR (Drop-in Overrides)
+ * Place at the end of your stylesheet
+ **********************************************/
+
+/* ===== Global density control (adjust once) ===== */
+:root{
+  /* 0.80 = very compact, 0.90 = compact, 1.00 = default */
+  --toc-compact-scale: 0.88;
+
+  /* Optional: narrow the sidebar a bit (default in your CSS = 280px) */
+  --sidebar-w: 248px; /* reduce width ~11%; tweak to taste */
+}
+
+/* Ensure the layout responds to narrower sidebar */
+body.has-sidebar { padding-left: var(--sidebar-w); }
+
+/* ===== Sidebar container ===== */
+.sidebar{
+  /* slimmer border + lighter shadow to reduce visual weight */
+  box-shadow: 0 1px 8px rgba(0,0,0,.12);
+  border-right-width: 1px;
+}
+
+/* ===== Sidebar top (brand + search) ===== */
+.sidebar-top{
+  padding: calc(10px * var(--toc-compact-scale)) calc(10px * var(--toc-compact-scale)) calc(8px * var(--toc-compact-scale));
+}
+
+.sidebar-brand-text{
+  font-size: calc(0.95rem * var(--toc-compact-scale));
+}
+
+/* ===== Search input becomes shorter/tighter ===== */
+.toc-search input{
+  padding:
+    calc(8px * var(--toc-compact-scale))
+    calc(32px * var(--toc-compact-scale))
+    calc(8px * var(--toc-compact-scale))
+    calc(12px * var(--toc-compact-scale));
+  font-size: calc(0.95rem * var(--toc-compact-scale));
+  border-radius: 999px;
+}
+.toc-search .toc-search-clear{
+  width: calc(26px * var(--toc-compact-scale));
+  height: calc(26px * var(--toc-compact-scale));
+}
+
+/* ===== Tree spacing ===== */
+.sidebar .sidebar-scroll{
+  padding: calc(8px * var(--toc-compact-scale));
+}
+
+.toc-tree{ margin: 0; padding: 0; }
+.toc-section{ margin: calc(8px * var(--toc-compact-scale)) 0; }
+
+/* ===== Section headers (summary) – smaller, tighter ===== */
+.toc-section > summary{
+  padding:
+    calc(7px * var(--toc-compact-scale))
+    calc(10px * var(--toc-compact-scale));
+  border-radius: 14px;
+  font-size: calc(0.92rem * var(--toc-compact-scale));
+  gap: calc(.5rem * var(--toc-compact-scale));
+  /* De-emphasize the header surface slightly */
+  background: color-mix(in srgb, var(--brand) 13%, var(--sidebar-bg));
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--border));
+  box-shadow: none;
+}
+
+.toc-section > summary::after{
+  font-size: calc(.9rem * var(--toc-compact-scale));
+  opacity: .85;
+}
+
+/* Keep the section text left-anchored and not clickable on single-click */
+.toc-section > summary .section-link{
+  font-weight: 700;
+  letter-spacing: .1px;
+}
+
+/* When open, still compact, slightly accentuated */
+.toc-section[open] > summary{
+  background: color-mix(in srgb, var(--accent) 16%, var(--sidebar-bg));
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+  box-shadow: none;
+}
+
+/* Hover/focus: subtle transitions only */
+@media (hover:hover){
+  .toc-section > summary:hover{
+    background: color-mix(in srgb, var(--brand) 18%, var(--sidebar-bg));
+    border-color: color-mix(in srgb, var(--brand) 60%, var(--border));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 16%, transparent) inset;
+  }
+}
+.toc-section > summary:focus-visible{
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent) inset;
+}
+.toc-section > summary:active{ transform: translateY(.5px); }
+
+/* ===== Child group indentation – tighter column ===== */
+.toc-group{
+  margin: calc(6px * var(--toc-compact-scale)) 0 0 0;
+  padding: calc(4px * var(--toc-compact-scale)) 0 0 calc(10px * var(--toc-compact-scale));
+  border-left-width: 1.25px;
+}
+
+/* ===== Child links – pills become smaller/tighter ===== */
+.toc-link{
+  padding:
+    calc(7px * var(--toc-compact-scale))
+    calc(10px * var(--toc-compact-scale));
+  margin: 1px 0;
+  border-radius: 12px;
+  font-size: calc(0.92rem * var(--toc-compact-scale));
+}
+
+/* Hover glow reduced for compact mode */
+@media (hover:hover){
+  .toc-link:hover{
+    background: color-mix(in srgb, var(--surface) 65%, var(--text) 35% / 5%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 12%, transparent) inset;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Active page indicator slimmer */
+.toc-link[aria-current="page"]{
+  border-width: 1px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 10%, transparent) inset;
+}
+.toc-link[aria-current="page"]::before{
+  left: -6px; width: 3px; top: 8px; bottom: 8px;
+  border-radius: 3px;
+}
+
+/* ===== Typography compacting only in sidebar ===== */
+.sidebar,
+.sidebar *{
+  /* Slightly tighten letter spacing for dense lists */
+  letter-spacing: 0;
+}
+
+/* ===== Reduced motion support ===== */
+@media (prefers-reduced-motion: reduce){
+  .toc-section > summary,
+  .toc-link{ transition: none !important; }
+}
+
+/* ===== Optional: ultra-compact toggle via class ===== */
+/* Add `sidebar--ultra` to the <nav class="sidebar ..."> if you want denser mode on certain pages only */
+.sidebar.sidebar--ultra {
+  --toc-compact-scale: 0.82;
+  --sidebar-w: 236px;
+}
+
+/* ===== Mobile drawer remains full width; keep compact padding on mobile too ===== */
+@media (max-width: 900px){
+  :root{ --sidebar-w: 100vw; }
+  .sidebar .sidebar-scroll{ padding: calc(10px * var(--toc-compact-scale)); }
+  .toc-section > summary{ padding: calc(8px * var(--toc-compact-scale)) calc(12px * var(--toc-compact-scale)); }
+  .toc-link{ padding: calc(8px * var(--toc-compact-scale)) calc(12px * var(--toc-compact-scale)); }
+}
+
+/* ===== TOC icons ===== */
+.toc-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  flex: 0 0 18px;
+  color: currentColor;           /* inherit from link/text */
+  opacity: .9;
+}
+.toc-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* =========================
+   ABOUT ME section
+   ========================= */
+#about.section { background: transparent; }
+.about-grid {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .about-grid { grid-template-columns: 1fr; }
+}
+.profile-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 12px 24px rgba(0,0,0,.14);
+  text-align: center;
+}
+.profile-photo {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--brand) 8%, var(--surface));
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+.profile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.profile-placeholder {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: .5px;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(120% 120% at 80% 0%, color-mix(in srgb, var(--brand) 26%, var(--surface)), transparent 70%),
+    radial-gradient(120% 120% at 0% 80%, color-mix(in srgb, var(--accent) 22%, var(--surface)), transparent 65%),
+    color-mix(in srgb, var(--surface) 92%, transparent);
+  color: color-mix(in srgb, var(--text) 90%, var(--surface));
+}
+.about-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 0;
+}
+.about-meta .chip {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  border: 1px solid var(--border);
+  color: var(--chip-text);
+  box-shadow: 0 2px 0 var(--chip-shadow);
+  font-size: .95rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}

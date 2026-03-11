@@ -1,0 +1,119 @@
+/*******************************************************
+ * Prism + PowerShell — Unified, Theme-Aware, Site-Wide
+ * -----------------------------------------------------
+ * - Respects your existing --code-bg, --code-text, --code-border
+ * - Adds PowerShell token palette via --ps-* variables
+ * - Uses !important to ensure your theme wins over Prism
+ * - Styles both .prism-toolbar (new) and .toolbar (legacy)
+ *******************************************************/
+
+/* 1) PowerShell token palette (light / dark) */
+:root {
+  /* You already define --code-bg/text/border globally; reuse them here */
+  --ps-comment:  #6a9955;
+  --ps-string:   #b86439;
+  --ps-number:   #0f766e;
+  --ps-variable: #0f6ab4; /* $var */
+  --ps-keyword:  #0b62d6; /* if, foreach, function, param */
+  --ps-function: #7a6700; /* Get-*, Set-*, New-* */
+  --ps-operator: #374151;
+  --ps-punct:    #374151;
+}
+
+/* Dark palette overrides */
+html[data-theme="dark"] {
+  --ps-comment:  #7ca37f;
+  --ps-string:   #ce9178;
+  --ps-number:   #b5cea8;
+  --ps-variable: #4fc1ff;
+  --ps-keyword:  #569cd6;
+  --ps-function: #dcdcaa;
+  --ps-operator: #c9d1d9;
+  --ps-punct:    #c9d1d9;
+}
+
+/* Auto (no data-theme) — follow system preference */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --ps-comment:  #7ca37f;
+    --ps-string:   #ce9178;
+    --ps-number:   #b5cea8;
+    --ps-variable: #4fc1ff;
+    --ps-keyword:  #569cd6;
+    --ps-function: #dcdcaa;
+    --ps-operator: #c9d1d9;
+    --ps-punct:    #c9d1d9;
+  }
+}
+
+/* 2) Shell (pre/code) — inherit your code variables; force precedence */
+pre[class*="language-"],
+pre.codeblock,
+code[class*="language-"] {
+  background: var(--code-bg) !important;
+  color: var(--code-text) !important;
+  border: 1px solid var(--code-border) !important;
+  text-shadow: none !important;
+}
+
+pre[class*="language-"],
+pre.codeblock {
+  border-radius: 10px;
+  padding: 14px 16px;
+  box-shadow: none;
+}
+
+pre[class*="language-"] code,
+pre.codeblock code {
+  display: block;
+  max-height: 450px;
+  overflow: auto;    /* both axes */
+  white-space: pre;
+  color: var(--code-text) !important; /* safety */
+}
+
+/* 3) Line numbers gutter */
+pre.line-numbers { position: relative; padding-left: 3.25em; }
+pre.line-numbers .line-numbers-rows { border-right: 1px solid var(--code-border); }
+pre.line-numbers .line-numbers-rows > span:before {
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
+}
+
+/* 4) Toolbar (new: .prism-toolbar, legacy: .toolbar) */
+.prism-toolbar,
+.toolbar { opacity: 1; gap: 8px; }
+
+.prism-toolbar a, .prism-toolbar button,
+.toolbar .toolbar-item > button {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+
+.prism-toolbar a:hover, .prism-toolbar button:hover,
+.toolbar .toolbar-item > button:hover {
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  color: var(--brand);
+}
+
+/* 5) PowerShell token bindings — map to palette; force precedence */
+.token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--ps-comment) !important; }
+.token.string     { color: var(--ps-string) !important; }
+.token.number     { color: var(--ps-number) !important; }
+.token.variable,
+.token.symbol     { color: var(--ps-variable) !important; }
+.token.keyword    { color: var(--ps-keyword) !important; font-weight: 600; }
+.token.function   { color: var(--ps-function) !important; font-weight: 600; }
+.token.operator   { color: var(--ps-operator) !important; }
+.token.punctuation{ color: var(--ps-punct) !important; }
+
+/* 6) Monospace rendering tweaks */
+code, pre, kbd, samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Cascadia Code", "Liberation Mono", monospace;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

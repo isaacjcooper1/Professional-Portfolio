@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>Case Study | Windows 11 Upgrade Prep (Temp Admin + Tools) | Isaac Cooper</title>
+  <meta name="description" content="Case study of a PowerShell automation that creates a temporary local administrator, installs PC Health Check, and stages Windows 11 Installation Assistant for supervised upgrades." />
+
+  
+  <meta property="og:title" content="Case Study | Windows 11 Upgrade Prep (Temp Admin + Tools) | Isaac Cooper" />
+  <meta property="og:description" content="Implementation details, rollout controls, results, and lessons learned for a supervised Windows 11 upgrade preparation workflow with temporary local admin." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://isaacjcooper1.github.io/projects/Automation_Scripting/scripting-win11-upgrade-prep.html" />
+  <meta property="og:image" content="https://isaacjcooper1.github.io/assets/img/logo.png" />
+
+  
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml" />
+
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/themes/prism.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/plugins/toolbar/prism-toolbar.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs/plugins/line-numbers/prism-line-numbers.min.css" />
+
+  
+  <style>
+    /* Framing + scroll for code blocks */
+    pre[class*="language-"] {
+      border-radius: 10px;
+      border: 1px solid var(--code-border, #e5e7eb);
+      box-shadow: 0 1px 0 rgba(0,0,0,.04) inset;
+      overflow: auto;
+      white-space: pre; /* change to pre-wrap if you prefer soft wrapping */
+    }
+    pre.line-numbers { padding-left: 3.25em; }
+
+    /* Light (default / Auto when system light) */
+    :root {
+      --code-bg: #f6f8fa;
+      --code-fg: #1f2937;
+      --code-border: #e5e7eb;
+
+      --ps-comment:  #6a9955;
+      --ps-string:   #b86439;
+      --ps-number:   #0f766e;
+      --ps-variable: #0f6ab4;
+      --ps-keyword:  #0b62d6;
+      --ps-function: #7a6700;
+      --ps-operator: #374151;
+      --ps-punct:    #374151;
+    }
+    pre[class*="language-"], code[class*="language-"] {
+      background: var(--code-bg) !important;
+      color: var(--code-fg) !important;
+      text-shadow: none !important;
+    }
+
+    /* Dark (explicit or Auto when system dark) */
+    [data-theme="dark"] {
+      --code-bg: #0b1220;
+      --code-fg: #e5e7eb;
+      --code-border: #111827;
+
+      --ps-comment:  #7ca37f;
+      --ps-string:   #ce9178;
+      --ps-number:   #b5cea8;
+      --ps-variable: #4fc1ff;  /* $var */
+      --ps-keyword:  #569cd6;  /* if, foreach */
+      --ps-function: #dcdcaa;  /* Add-*, Get-*, Set-* */
+      --ps-operator: #c9d1d9;
+      --ps-punct:    #c9d1d9;
+    }
+
+    /* Token colors */
+    .token.comment, .token.prolog, .token.doctype, .token.cdata { color: var(--ps-comment) !important; }
+    .token.string { color: var(--ps-string) !important; }
+    .token.number { color: var(--ps-number) !important; }
+    .token.keyword { color: var(--ps-keyword) !important; font-weight: 600; }
+    .token.function { color: var(--ps-function) !important; font-weight: 600; }
+    .token.variable, .token.symbol { color: var(--ps-variable) !important; }
+    .token.operator { color: var(--ps-operator) !important; }
+    .token.punctuation { color: var(--ps-punct) !important; }
+
+    /* Toolbar (copy button) */
+    .toolbar { opacity: 1; }
+    .toolbar .toolbar-item > button {
+      background: var(--btn-bg, #4b5563);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 6px;
+      padding: .25rem .6rem;
+      font-size: .8rem;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    [data-theme="dark"] .toolbar .toolbar-item > button { --btn-bg: #374151; }
+
+    /* Monospace rendering tweaks */
+    code, pre, kbd, samp {
+      font-variant-ligatures: none;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+  </style>
+</head>
+
+<body class="has-sidebar">
+
+
+<header class="site-header">
+  <div class="container header-inner">
+
+    
+    <a class="brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="IC logo" aria-hidden="true" />
+      <span>Isaac Cooper</span>
+    </a>
+
+    
+    <nav aria-label="Primary">
+      <ul class="nav">
+        <li><a class="btn btn-ghost" href="header-portfolio.html#Certifications" target="_blank" rel="noopener">Certifications</a></li>
+        <li><a class="btn btn-ghost" href="full-list-enterprise-projects.html" target="_blank" rel="noopener">Enterprise Projects</a></li>
+        <li><a class="btn btn-ghost" href="full-list-home-lab.html" target="_blank" rel="noopener">Home Lab</a></li>
+        <li><a class="btn btn-ghost" href="full-list-automation-scripting.html" target="_blank" rel="noopener">Automation + Scripting</a></li>
+        <li><a class="btn btn-ghost" href="header-portfolio.html#contact" target="_blank" rel="noopener">Contact</a></li>
+
+        
+        <li class="theme-control">
+          <button id="theme-button"
+                  class="btn btn-ghost theme-button"
+                  type="button"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  aria-controls="theme-menu"
+                  title="Color theme">
+            <span class="theme-button-icon" aria-hidden="true">🌗</span>
+            <span id="theme-button-label" class="theme-button-label">Auto</span>
+            <span class="theme-button-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <ul id="theme-menu" class="theme-menu" role="menu" aria-label="Color theme" hidden>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="auto" aria-checked="true">Auto</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="light" aria-checked="false">Light</button></li>
+            <li role="none"><button role="menuitemradio" class="theme-option" data-value="dark" aria-checked="false">Dark</button></li>
+          </ul>
+        </li>
+
+        
+        <li><a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a class="btn btn-primary" href="assets/resume/Isaac-Cooper-Resume.pdf" target="_blank" rel="noopener">Resume</a></li>
+
+        
+        <li>
+          <button id="sidebar-toggle" class="btn btn-ghost sidebar-toggle" type="button"
+                  aria-controls="site-sidebar" aria-expanded="false" title="Navigation" style="display:none">
+            ☰ Navigation
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+
+<nav class="sidebar" id="site-sidebar" aria-label="Site navigation">
+  
+  <div class="sidebar-top" role="region" aria-label="Sidebar header">
+    <a class="sidebar-brand" href="header-portfolio.html">
+      <img src="assets/img/logo.svg" alt="" aria-hidden="true" />
+      <span class="sidebar-brand-text">Isaac Cooper</span>
+    </a>
+
+    <form class="toc-search" role="search" aria-label="Filter navigation" onsubmit="return false;">
+      <label class="sr-only" for="toc-search-input">Search navigation</label>
+      <input
+        id="toc-search-input"
+        type="search"
+        placeholder="Search projects, tags…"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="reset" class="toc-search-clear" title="Clear search" aria-label="Clear search">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </form>
+
+    <div id="toc-search-status" class="toc-search-status sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="sidebar-scroll">
+    <ul class="toc-tree">
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true">
+              <svg class="icon" focusable="false" aria-hidden="true"><use href="#icon-home"/></svg>
+            </span>
+            <a class="toc-link section-link" href="header-portfolio.html">
+              <span class="toc-text">Homepage</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="header-portfolio.html#Certifications">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-award"/></svg></span>
+                <span class="toc-text">Certifications</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#contact">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-mail"/></svg></span>
+                <span class="toc-text">Contact</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="header-portfolio.html#about">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-user"/></svg></span>
+                <span class="toc-text">About Me</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-briefcase"/></svg></span>
+            <a class="toc-link section-link" href="full-list-enterprise-projects.html">
+              <span class="toc-text">Enterprise Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="enterprise-m365-tenant-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-merge"/></svg></span>
+                <span class="toc-text">M365 Tenant Migration</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-cisco-ise-enforcement.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-shield"/></svg></span>
+                <span class="toc-text">Cisco ISE Enforcement</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="enterprise-sharepoint-migration.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cloud-up"/></svg></span>
+                <span class="toc-text">SharePoint Migration</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section">
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lab"/></svg></span>
+            <a class="toc-link section-link" href="full-list-home-lab.html">
+              <span class="toc-text">Home Lab Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="homelab-truenas-server.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-server"/></svg></span>
+                <span class="toc-text">TrueNAS Server</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-pihole.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-globe"/></svg></span>
+                <span class="toc-text">Pi‑Hole DNS Ad‑Blocker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="homelab-plex.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-play"/></svg></span>
+                <span class="toc-text">Dockerized Plex Media Server</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+      
+      <li>
+        <details class="toc-section" open>
+          <summary>
+            <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-code"/></svg></span>
+            <a class="toc-link section-link" href="full-list-automation-scripting.html">
+              <span class="toc-text">Automation and Scripting Projects</span>
+            </a>
+          </summary>
+          <ul class="toc-group">
+            <li>
+              <a class="toc-link" href="scripting-winrar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-package"/></svg></span>
+                <span class="toc-text">WinRAR v7.13+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-vmware.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-chip"/></svg></span>
+                <span class="toc-text">VMware Workstation v17.6.3+ Silent Update</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-w11-upgrade-temp-admin.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-arrow-up"/></svg></span>
+                <span class="toc-text">Windows 11 Upgrade Preparation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-user-backup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-folder-zip"/></svg></span>
+                <span class="toc-text">User Profile + OneDrive Backup ZIP</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-HWID.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-cpu"/></svg></span>
+                <span class="toc-text">Offline Autopilot HWID Capture</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-intune-device-health.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-heartbeat"/></svg></span>
+                <span class="toc-text">Offboarding Readiness Checker</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-cleanup.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-broom"/></svg></span>
+                <span class="toc-text">Post‑Migration Remediation &amp; Device Cleanup</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-orphan.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-branch"/></svg></span>
+                <span class="toc-text">Post‑Migration Orphan Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-migration-taskbar.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-layout"/></svg></span>
+                <span class="toc-text">Post‑Migration Taskbar Remediation</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-nic-profiles.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-network-port"/></svg></span>
+                <span class="toc-text">Remove NIC Profiles &amp; Enforce Wired 802.1X</span>
+              </a>
+            </li>
+            
+            <li>
+              <a class="toc-link" href="scripting-disable-wired-8021x.html" aria-current="page">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-lock"/></svg></span>
+                <span class="toc-text">Disable Wired 802.1X at Scale</span>
+              </a>
+            </li>
+            <li>
+              <a class="toc-link" href="scripting-portfolio.html">
+                <span class="toc-icon" aria-hidden="true"><svg class="icon"><use href="#icon-portfolio"/></svg></span>
+                <span class="toc-text">Personal Portfolio</span>
+              </a>
+            </li>
+          </ul>
+        </details>
+      </li>
+
+    </ul>
+  </div>
+</nav>
+
+
+<main>
+
+  
+  <section class="hero">
+    <div class="container">
+      <h1>Windows 11 Upgrade Preparation — Case Study</h1>
+
+      <p class="lead">
+        Delivered a PowerShell-driven workflow that prepares devices for supervised Windows 11 upgrades by creating a  <strong>temporary local administrator</strong>, installing <strong>PC Health Check</strong> silently for readiness validation,  and staging the <strong>Windows 11 Installation Assistant</strong> directly on the new account’s desktop. This standardized  process reduces technician prep time, ensures consistent upgrade prerequisites, and supports controlled,   change‑managed uplift paths across diverse hardware.
+      </p>
+
+      <div class="pill-list" role="list" aria-label="Tech stack &amp; tags">
+        <li>PowerShell</li>
+        <li>Windows 11 Readiness</li>
+        <li>PC Health Check (MSI)</li>
+        <li>Installation Assistant</li>
+        <li>Local Admin (Temporary)</li>
+        <li>Change Management</li>
+        <li>Intune / Rings</li>
+      </div>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="#overview">Overview</a>
+          <a class="btn btn-primary" href="#architecture">Architecture</a>
+          <a class="btn btn-primary" href="#implementation">Implementation</a>
+          <a class="btn btn-primary" href="#automationScript">Automation Scripts</a>
+          <a class="btn btn-primary" href="#results">Results</a>
+          <a class="btn btn-primary" href="#lessons">Lessons</a>
+          <a class="btn btn-primary" href="#next-steps">Next Steps</a>
+          <a class="btn btn-primary" href="#resources">Resources</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="overview" class="section">
+    <div class="container narrow">
+
+      <h2>Overview</h2>
+      <p>
+        Enterprise Windows 11 uplift efforts sometimes require a supervised upgrade path for specific devices or user groups. This script
+        standardizes the preparation step: it creates a <em>temporary local admin</em> account for the supervised session, installs Microsoft’s
+        <strong>PC Health Check</strong> tool silently for hardware readiness validation, and places the
+        <strong>Windows 11 Installation Assistant</strong> on that account’s desktop—so a technician (or the user guided by support) can initiate
+        the in‑place upgrade with minimal friction.
+      </p>
+
+      <div class="grid two">
+        <div>
+          <h3>Objectives &amp; Success Criteria</h3>
+          <ul>
+            <li>Create a short‑lived local admin user for upgrade-only workflows.</li>
+            <li>Install PC Health Check silently for readiness verification.</li>
+            <li>Stage the Windows 11 Installation Assistant for quick launch.</li>
+            <li>Minimize prep time and ensure consistent operator experience.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>Environment &amp; Dependencies</h3>
+          <ul class="pill-list">
+            <li>Windows 10/11</li>
+            <li>Admin / system context</li>
+            <li>Outbound HTTPS to Microsoft endpoints</li>
+            <li>PowerShell 5.1+</li>
+          </ul>
+        </div>
+      </div>
+
+      <article class="card" style="margin-top:1rem;">
+        <p><strong>⚠️ Security &amp; Governance:</strong> The source script sets a <em>hardcoded local admin password</em> for a temporary account. In production,
+        replace this with a <em>randomized, time‑boxed</em> credential and an automated <em>cleanup/disable</em> step; restrict the account’s network logon and
+        consider just‑in‑time elevation patterns. Limit distribution and log access appropriately.</p>
+      </article>
+
+    </div>
+  </section>
+
+  
+  <section id="architecture" class="section alt">
+    <div class="container">
+      <h2>Architecture &amp; Flow</h2>
+
+      <p>
+        High‑level flow: <strong>Create temp local admin</strong> → <strong>Ensure folders</strong> → <strong>Download PC Health Check</strong> →
+        <strong>Download Installation Assistant</strong> → <strong>Silent install PC Health Check (MSI)</strong> →
+        <strong>Move Assistant to temp admin desktop</strong> → <strong>Technician runs upgrade</strong> → <strong>(Post) Disable/Remove temp admin</strong>.
+      </p>
+
+      
+      <style>
+        .diagram { color: var(--text); }
+        [data-theme="dark"] .diagram { color: var(--text); }
+        @media (prefers-color-scheme: dark) {
+          :root:not([data-theme]) .diagram { color: var(--text); }
+        }
+        .diagram .box { fill: #dce6f2; stroke: currentColor; vector-effect: non-scaling-stroke; }
+        [data-theme="dark"] .diagram .box { fill: #1f2937; stroke: currentColor; }
+        .diagram .arrow { stroke: currentColor; stroke-width:3; marker-end: url(#arrowhead); vector-effect: non-scaling-stroke; }
+        .diagram .label, .diagram .caption { fill: currentColor; }
+      </style>
+
+      <article class="card" style="padding:1.5rem;">
+        <div class="diagram" style="width:100%; overflow:auto;">
+          <svg viewBox="0 0 2100 260" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; height:auto;">
+            <defs>
+              <marker id="arrowhead" markerWidth="12" markerHeight="12" refX="10" refY="5" orient="auto">
+                <polygon points="0 0, 10 5, 0 10" fill="currentColor"/>
+              </marker>
+            </defs>
+
+            <style>
+              .box { stroke-width:2; rx:10; ry:10; }
+              .label { font-family: Segoe UI, Arial; font-size:22px; text-anchor:middle; dominant-baseline:middle; }
+              .caption { font-family: Segoe UI, Arial; font-size:20px; text-anchor:middle; }
+            </style>
+
+            
+            <rect class="box" x="40" y="60" width="260" height="120" />
+            <text class="label" x="170" y="120">Create Temp Admin</text>
+            <line class="arrow" x1="300" y1="120" x2="350" y2="120"/>
+
+            
+            <rect class="box" x="350" y="60" width="240" height="120"/>
+            <text class="label" x="470" y="120">Ensure Folders</text>
+            <line class="arrow" x1="590" y1="120" x2="640" y2="120"/>
+
+            
+            <rect class="box" x="640" y="60" width="320" height="120"/>
+            <text class="label" x="800" y="120">Download PC Health Check</text>
+            <line class="arrow" x1="960" y1="120" x2="1010" y2="120"/>
+
+            
+            <rect class="box" x="1010" y="60" width="320" height="120"/>
+            <text class="label" x="1170" y="120">Download Installation Assistant</text>
+            <line class="arrow" x1="1330" y1="120" x2="1380" y2="120"/>
+
+            
+            <rect class="box" x="1380" y="60" width="300" height="120"/>
+            <text class="label" x="1530" y="120">Silent Install Health Check</text>
+            <line class="arrow" x1="1680" y1="120" x2="1730" y2="120"/>
+
+            
+            <rect class="box" x="1730" y="60" width="300" height="120"/>
+            <text class="label" x="1880" y="120">Stage Assistant to Desktop</text>
+
+            <text x="1050" y="220" class="caption">
+              Controls: Temporary Account • Time-Boxed Access • Post-Upgrade Cleanup
+            </text>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  
+  <section id="implementation" class="section">
+    <div class="container">
+      <h2>Implementation Details</h2>
+
+      <ol class="step-list">
+
+        <li>
+          <strong>Phase 1 — Readiness &amp; Controls</strong>
+          <ul>
+            <li>Define temporary local admin policy (naming, access scope, time limits, cleanup/disable expectations).</li>
+            <li>Confirm outbound access to Microsoft URLs for PC Health Check and Installation Assistant.</li>
+            <li>Prepare Service Desk runbook and user comms for supervised upgrade windows.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 2 — Script Engineering</strong>
+          <ul>
+            <li>Create <code>upgradeadmin</code> and add to <code>Administrators</code> local group.</li>
+            <li>Ensure paths exist (<code>C:\Temp</code> and <code>C:\Users\upgradeadmin\Desktop</code>).</li>
+            <li>Download <strong>PC Health Check</strong> MSI via <code>aka.ms/GetPCHealthCheckApp</code>.</li>
+            <li>Download <strong>Windows 11 Installation Assistant</strong> via Microsoft <code>fwlink</code>.</li>
+            <li>Install PC Health Check silently with <code>msiexec /quiet /norestart</code>.</li>
+            <li>Place the Assistant on the temp admin’s desktop for the technician.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 3 — Pilot &amp; Validation</strong>
+          <ul>
+            <li>Validate the new user profile creation and desktop artifact staging.</li>
+            <li>Launch PC Health Check to verify hardware readiness status.</li>
+            <li>Dry‑run the Assistant launch (without completing upgrade) to verify prompt behavior.</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 4 — Staged Rollout</strong>
+          <ul>
+            <li>Deploy in rings via Intune or your software distribution tooling.</li>
+            <li>Provide clear guidance on when to sign in as <code>upgradeadmin</code> and run the Assistant.</li>
+            <li>Track completion, outcomes, and any blockers (disk space, policies, app compatibility).</li>
+          </ul>
+        </li>
+
+        <li>
+          <strong>Phase 5 — Post‑Upgrade Cleanup</strong>
+          <ul>
+            <li>Disable or remove <code>upgradeadmin</code> and rotate/expire credentials.</li>
+            <li>Remove staged installers if not needed; document completion.</li>
+            <li>Reconcile upgrade telemetry and close the change request.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  
+  <section id="automationScript" class="section alt">
+    <div class="container">
+      <h2>PowerShell Automation Script</h2>
+
+      <article class="card">
+        <h3>PowerShell — Windows 11 Upgrade Prep (Temp Admin + Tools)</h3>
+        <pre class="line-numbers" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">
+$username = "upgradeadmin"
+$password = "3PL51pp3r"
+
+net user $username $password /add
+net localgroup Administrators $username /add
+
+$pcHealthCheckUrl = "https://aka.ms/GetPCHealthCheckApp"
+$installationAssistantUrl = "https://go.microsoft.com/fwlink/?linkid=2171764"
+
+$pcHealthCheckPath = "C:\Temp\PCHealthCheckSetup.msi"
+$installationAssistantPath = "C:\Temp\Windows11InstallationAssistant.exe"
+
+if (-not (Test-Path -Path "C:\Temp")) {
+    New-Item -ItemType Directory -Path "C:\Temp"
+}
+
+$desktop = "C:\Users\$username\Desktop"
+if (-not (Test-Path -Path $desktop)) {
+    New-Item -ItemType Directory -Path $desktop
+}
+
+Invoke-WebRequest -Uri $pcHealthCheckUrl -OutFile $pcHealthCheckPath
+
+Invoke-WebRequest -Uri $installationAssistantUrl -OutFile $installationAssistantPath
+
+Start-Process -FilePath "msiexec.exe" -ArgumentList "/i", $pcHealthCheckPath, "/quiet", "/norestart" -Wait
+
+Move-Item -Path $installationAssistantPath -Destination "$desktop\Windows11InstallationAssistant.exe"</code></pre>
+      </article>
+
+      <div class="grid two">
+        <article class="card">
+          <h3>Optional Cleanup (Disable/Remove Temp Admin)</h3>
+<pre class="line-numbers" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell">
+$u = 'upgradeadmin'
+try {
+  net user $u /active:no
+  Write-Host "Cleanup: '$u' account disabled/removed."
+} catch { Write-Warning "Cleanup error: $_" }</code></pre>
+        </article>
+
+        <article class="card">
+          <h3>Intune Detection (Artifact Presence)</h3>
+<pre class="line-numbers" data-prismjs-copy="Copy" data-prismjs-copy-success="Copied!"><code class="language-powershell"># Returns 0 if PC Health Check MSI is installed and the Assistant exists on upgradeadmin desktop
+$assistant = Test-Path 'C:\Users\upgradeadmin\Desktop\Windows11InstallationAssistant.exe'
+$msi = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+                        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' `
+                        -ErrorAction SilentlyContinue | Where-Object {
+  $_.DisplayName -match 'PC Health Check' -or $_.DisplayName -match 'Windows PC Health Check'
+} | Select-Object -First 1
+if ($assistant -and $msi) { exit 0 } else { exit 1 }</code></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="results" class="section">
+    <div class="container">
+      <h2>Results &amp; Outcomes</h2>
+
+      <div class="grid cards">
+
+        <article class="card">
+          <h3>Operational Outcomes</h3>
+          <ul>
+            <li>Consistent Windows 11 upgrade prep across diverse devices.</li>
+            <li>Reduced technician time by standardizing readiness steps.</li>
+            <li>Improved success rate for supervised, in‑place upgrades.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Validation</h3>
+          <ul>
+            <li>PC Health Check silently installed; readiness checks available pre‑upgrade.</li>
+            <li>Installation Assistant staged and launchable under the temp admin account.</li>
+            <li>Post‑upgrade cleanup (disable/remove temp admin) confirmed.</li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3>Business Value</h3>
+          <ul>
+            <li>Streamlined Windows 11 uplift for edge cases needing human‑in‑the‑loop.</li>
+            <li>Lower support overhead via repeatable, documented procedure.</li>
+            <li>Better governance with explicit cleanup and scoping.</li>
+          </ul>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  
+  <section id="lessons" class="section alt">
+    <div class="container">
+      <h2>Challenges &amp; Lessons Learned</h2>
+
+      <ul>
+        <li><strong>Credential handling:</strong> Avoid hardcoded passwords; prefer randomized secrets and enforced expiry/cleanup.</li>
+        <li><strong>Profile state:</strong> Ensure the temp user profile initializes (desktop path creation) before staging artifacts.</li>
+        <li><strong>Network controls:</strong> Some proxies/filters may block downloads; pre‑stage or use internal mirrors if needed.</li>
+        <li><strong>User comms:</strong> Provide clear guidance for when/how to run the Assistant and what to expect.</li>
+      </ul>
+
+      <h3>Security &amp; Compliance Considerations</h3>
+      <ul>
+        <li>Restrict administrative access to time‑boxed windows; log and audit usage.</li>
+        <li>Disable or delete the temp admin account immediately after upgrade.</li>
+        <li>Store scripts and logs securely; limit distribution to trusted operators.</li>
+      </ul>
+    </div>
+  </section>
+
+  
+  <section id="next-steps" class="section">
+    <div class="container">
+      <h2>Next Steps &amp; Enhancements</h2>
+
+      <ul>
+        <li>Add randomized password generation + secure escrow for the session window.</li>
+        <li>Automate post‑upgrade cleanup via scheduled task or Intune remediation.</li>
+        <li>Emit structured events to SIEM (creation, use, cleanup of temp admin).</li>
+        <li>Offer a fully unattended path (feature updates / enablement packages) where compatible.</li>
+      </ul>
+    </div>
+  </section>
+
+  
+  <section id="resources" class="section alt">
+    <div class="container">
+      <h2>Resources &amp; Links</h2>
+
+      <div class="cta-group">
+        <div class="cta">
+          <a class="btn btn-primary" href="full-list-automation-scripting.html">Automation + Scripting Overview</a>
+          <a class="btn btn-primary" href="header-portfolio.html">Portfolio</a>
+          <a class="btn btn-primary" href="https://github.com/isaacjcooper1" target="_blank" rel="noopener">Scripting Repository</a>
+          <a class="btn btn-primary" href="mailto:isaacjcooper1@gmail.com?subject=Windows%2011%20Upgrade%20Prep%20Case%20Study">Email</a>
+          <a class="btn btn-primary" href="https://www.linkedin.com/in/isaaccooper423" target="_blank" rel="noopener">LinkedIn</a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 Isaac Cooper. All rights reserved.</p>
+  </div>
+</footer>
+
+
+<script>
+(() => {
+  const storageKey = 'theme';
+  const docEl = document.documentElement;
+
+  const btn = document.getElementById('theme-button');
+  const label = document.getElementById('theme-button-label');
+  const menu = document.getElementById('theme-menu');
+  const options = menu?.querySelectorAll('.theme-option');
+
+  if (!btn || !menu || !options?.length) return;
+
+  const mql = window.matchMedia('(prefers-color-scheme: dark)');
+  const getSystem = () => (mql.matches ? 'dark' : 'light');
+  const getMode = () => localStorage.getItem(storageKey) || 'auto';
+
+  function apply(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      docEl.setAttribute('data-theme', mode);
+    } else {
+      docEl.removeAttribute('data-theme');
+    }
+    const effective = (mode === 'auto') ? getSystem() : mode;
+    docEl.style.colorScheme = effective;
+
+    label.textContent = mode[0].toUpperCase() + mode.slice(1);
+    options.forEach(opt => {
+      const checked = (opt.dataset.value === mode);
+      opt.setAttribute('aria-checked', String(checked));
+    });
+  }
+
+  apply(getMode());
+
+  mql.addEventListener?.('change', () => {
+    if (getMode() === 'auto') apply('auto');
+  });
+
+  function openMenu() {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const current = menu.querySelector('.theme-option[aria-checked="true"]');
+    (current || options[0]).focus();
+  }
+  function closeMenu() {
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    btn.focus();
+  }
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.hidden ? openMenu() : closeMenu();
+  });
+
+  function selectValue(value) {
+    localStorage.setItem(storageKey, value);
+    apply(value);
+    closeMenu();
+  }
+
+  options.forEach(opt => {
+    opt.addEventListener('click', () => selectValue(opt.dataset.value));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) {
+      closeMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!menu.hidden && e.key === 'Tab') { closeMenu(); }
+  });
+})();
+</script>
+
+
+<script>
+(() => {
+  // Mark active link by comparing path; also expand parents
+  const path = location.pathname.toLowerCase();
+  const sidebar = document.querySelector('.sidebar');
+  const links = sidebar?.querySelectorAll('a.toc-link') || [];
+  let active;
+
+  links.forEach(a => {
+    const href = a.getAttribute('href');
+    if (!href) return;
+    const url = new URL(href, location.origin);
+    const candidate = url.pathname.toLowerCase();
+
+    const match =
+      candidate === path ||
+      (path.endsWith('/') && candidate.endsWith('/index.html')) ||
+      (candidate.endsWith('/index.html') && path === candidate.replace('/index.html','/'));
+
+    if (match && !active) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    }
+  });
+
+  // Expand all ancestor <details> of the active link
+  if (active) {
+    let el = active.parentElement;
+    while (el) {
+      if (el.tagName === 'DETAILS') el.setAttribute('open','');
+      el = el.parentElement;
+    }
+  }
+
+  // Mobile toggle (only show button on small screens)
+  const btn = document.getElementById('sidebar-toggle');
+  if (btn && sidebar) {
+    const mql = window.matchMedia('(max-width: 900px)');
+    const handle = () => { btn.style.display = mql.matches ? 'inline-flex' : 'none'; };
+    handle(); mql.addEventListener?.('change', handle);
+
+    btn.addEventListener('click', () => {
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    // Close when clicking outside (mobile only)
+    document.addEventListener('click', (e) => {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        if (!sidebar.contains(e.target) && e.target !== btn) {
+          sidebar.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+  }
+})();
+</script>
+
+
+<script>
+(() => {
+  // 1) Open all dropdowns by default
+  document.querySelectorAll('.toc-section').forEach(d => { d.open = true; });
+
+  // 2) Double-click TOC headers (summary) to navigate
+  document.querySelectorAll('.toc-section > summary').forEach(summary => {
+    summary.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const link = summary.querySelector('.section-link');
+      if (link && link.getAttribute('href')) {
+        const details = summary.parentElement;
+        if (details && details.tagName === 'DETAILS') details.open = true;
+        window.location.href = link.getAttribute('href');
+      }
+    }, { passive: false });
+  });
+})();
+</script>
+
+
+<script>
+/**
+ * Sidebar TOC Search
+ * - Filters section titles and items; accessible live status and session persistence.
+ */
+(() => {
+  const sidebar = document.getElementById('site-sidebar');
+  if (!sidebar) return;
+
+  const input  = sidebar.querySelector('#toc-search-input');
+  const clear  = sidebar.querySelector('.toc-search-clear');
+  const status = sidebar.querySelector('#toc-search-status');
+  const sections = Array.from(sidebar.querySelectorAll('details.toc-section'));
+  const childLis = Array.from(sidebar.querySelectorAll('.toc-group > li'));
+  if (!input || !sections.length) return;
+
+  const normalize = (s) => (s || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  const highlight = (el, q) => {
+    if (!el) return;
+    const original = el.dataset.labelOriginal || el.textContent;
+    if (!q) { el.textContent = original; return; }
+    const nOriginal = normalize(original);
+    const i = nOriginal.indexOf(q);
+    if (i === -1) { el.textContent = original; return; }
+    const before = original.slice(0, i);
+    const hit    = original.slice(i, i + q.length);
+    const after  = original.slice(i + q.length);
+    el.innerHTML = `${escapeHtml(before)}<mark class="hit">${escapeHtml(hit)}</mark>${escapeHtml(after)}`;
+  };
+
+  const showLi = (li, show=true) => { li.hidden = !show; li.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+  const showSection = (sec, show=true) => { sec.hidden = !show; sec.setAttribute('aria-hidden', show ? 'false' : 'true'); };
+
+  const buildIndex = () => sections.map(sec => {
+    const summaryLink = sec.querySelector('summary .section-link');
+    const sectionTitle = (summaryLink?.textContent || '').trim();
+    if (summaryLink && !summaryLink.dataset.labelOriginal) {
+      summaryLink.dataset.labelOriginal = sectionTitle;
+    }
+
+    const items = Array.from(sec.querySelectorAll('.toc-group > li')).map(li => {
+      const a = li.querySelector('a.toc-link');
+      const label = (a?.textContent || '').trim();
+      if (a && !a.dataset.labelOriginal) a.dataset.labelOriginal = label;
+
+      return { li, a, label, labelNorm: normalize(label) };
+    });
+
+    return { sec, summaryLink, sectionTitle, sectionTitleNorm: normalize(sectionTitle), items };
+  });
+
+  const index = buildIndex();
+
+  const updateStatus = (visibleSections, visibleItems, q) => {
+    if (!status) return;
+    if (!q) { status.textContent = ''; return; }
+    status.textContent = `${visibleItems} result${visibleItems===1?'':'s'} in ${visibleSections} section${visibleSections===1?'':'s'}.`;
+  };
+
+  const persist = (q) => { try { sessionStorage.setItem('tocQuery', q || ''); } catch {} };
+  const restore = () => { try { return sessionStorage.getItem('tocQuery') || ''; } catch { return ''; } };
+  const toggleClear = (on) => { if (!clear) return; clear.style.visibility = on ? 'visible' : 'hidden'; clear.style.opacity = on ? '1' : '.75'; };
+
+  const applyFilter = (raw) => {
+    const qRaw = (raw || '').trim();
+    const q = normalize(qRaw);
+
+    // Reset visuals
+    index.forEach(({summaryLink, items}) => {
+      if (summaryLink && summaryLink.dataset.labelOriginal) {
+        summaryLink.textContent = summaryLink.dataset.labelOriginal;
+      }
+      items.forEach(({a}) => {
+        if (a && a.dataset.labelOriginal) a.textContent = a.dataset.labelOriginal;
+      });
+    });
+
+    sections.forEach(sec => showSection(sec, true));
+    childLis.forEach(li => showLi(li, true));
+    sections.forEach(sec => { if (q === '') sec.open = true; });
+
+    if (!q) {
+      updateStatus(sections.length, childLis.length, '');
+      persist('');
+      toggleClear(false);
+      return;
+    }
+
+    let visibleSections = 0;
+    let visibleItems    = 0;
+
+    index.forEach(({sec, summaryLink, sectionTitleNorm, items}) => {
+      const sectionTitleMatch = sectionTitleNorm.includes(q);
+
+      if (sectionTitleMatch) {
+        items.forEach(({li, a}) => {
+          showLi(li, true);
+          if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+          visibleItems++;
+        });
+        showSection(sec, true);
+        sec.open = true;
+        visibleSections++;
+        return;
+      }
+
+      let anyChildMatch = false;
+      items.forEach(({li, a, labelNorm}) => {
+        const labelMatch = labelNorm.includes(q);
+        if (labelMatch) {
+          showLi(li, true);
+          // lightweight highlight within the label
+          const original = a.dataset.labelOriginal || a.textContent;
+          const i = labelNorm.indexOf(q);
+          if (i > -1) {
+            const before = original.slice(0, i);
+            const hit = original.slice(i, i + q.length);
+            const after = original.slice(i + q.length);
+            a.innerHTML = `${before}<mark class="hit">${hit}</mark>${after}`;
+          }
+          anyChildMatch = true;
+          visibleItems++;
+        } else {
+          showLi(li, false);
+          if (a) a.innerHTML = a.dataset.labelOriginal || a.textContent;
+        }
+      });
+
+      showSection(sec, anyChildMatch);
+      if (anyChildMatch) {
+        sec.open = true;
+        visibleSections++;
+      }
+    });
+
+    updateStatus(visibleSections, visibleItems, qRaw);
+    persist(qRaw);
+    toggleClear(true);
+  };
+
+  // Events
+  input.addEventListener('input', (e) => applyFilter(e.target.value));
+  clear?.addEventListener('click', () => { input.value = ''; input.focus(); applyFilter(''); });
+
+  // Keyboard: Ctrl/Cmd+K to focus, Esc to clear if focused
+  document.addEventListener('keydown', (e) => {
+    const metaK = (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey));
+    if (metaK) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+    if (e.key === 'Escape' && document.activeElement === input) {
+      e.preventDefault();
+      clear?.click();
+    }
+  });
+
+  // Restore session query
+  const last = restore();
+  if (last) {
+    input.value = last;
+    applyFilter(last);
+  } else {
+    toggleClear(false);
+  }
+})();
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/prismjs/prism.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/components/prism-powershell.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/plugins/toolbar/prism-toolbar.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/prismjs/plugins/line-numbers/prism-line-numbers.min.js"></script>
+
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  
+  <symbol id="icon-home" viewBox="0 0 24 24">
+    <path d="M3 10l9-7 9 7M9 22V12h6v10"/>
+  </symbol>
+  <symbol id="icon-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M6 20a6 6 0 0 1 12 0"/>
+  </symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24">
+    <rect x="3" y="5" width="18" height="14" rx="2"/>
+    <path d="M3 7l9 6 9-6"/>
+  </symbol>
+  <symbol id="icon-award" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="4"/>
+    <path d="M8.5 12.5L7 22l5-2 5 2-1.5-9.5"/>
+  </symbol>
+  <symbol id="icon-briefcase" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="13" rx="2"/>
+    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  
+  <symbol id="icon-merge" viewBox="0 0 24 24">
+    <path d="M8 3v6a4 4 0 0 0 4 4h4"/>
+    <path d="M13 7l3 3-3 3"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4z"/>
+  </symbol>
+  <symbol id="icon-cloud-up" viewBox="0 0 24 24">
+    <path d="M20 16.5a4.5 4.5 0 0 0-4-4.47A6 6 0 1 0 6 16h3"/>
+    <path d="M12 12v9M8 16l4-4 4 4"/>
+  </symbol>
+
+  
+  <symbol id="icon-lab" viewBox="0 0 24 24">
+    <path d="M10 2v6l-5 8a3 3 0 0 0 2.6 4.5h8.8A3 3 0 0 0 19 16l-5-8V2"/>
+    <path d="M8 8h8"/>
+  </symbol>
+  <symbol id="icon-server" viewBox="0 0 24 24">
+    <rect x="3" y="4" width="18" height="8" rx="2"/>
+    <rect x="3" y="12" width="18" height="8" rx="2"/>
+    <path d="M7 8h.01M7 16h.01"/>
+  </symbol>
+  <symbol id="icon-globe" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M2.05 12h19.9"/>
+    <path d="M12 2.05c3.5 3.5 3.5 16.4 0 19.9M12 2.05c-3.5 3.5-3.5 16.4 0 19.9"/>
+  </symbol>
+  <symbol id="icon-play" viewBox="0 0 24 24">
+    <polygon points="8,5 19,12 8,19"/>
+  </symbol>
+
+  
+  <symbol id="icon-code" viewBox="0 0 24 24">
+    <path d="M8 9l-4 3 4 3M16 15l4-3-4-3M14 4l-4 16"/>
+  </symbol>
+  <symbol id="icon-package" viewBox="0 0 24 24">
+    <path d="M21 16v-8l-9-4-9 4v8l9 4 9-4z"/>
+    <path d="M3 8l9 4 9-4"/>
+  </symbol>
+  <symbol id="icon-chip" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="8" y="8" width="8" height="8" rx="1"/>
+  </symbol>
+  <symbol id="icon-arrow-up" viewBox="0 0 24 24">
+    <path d="M12 19V5M5 12l7-7 7 7"/>
+  </symbol>
+  <symbol id="icon-folder-zip" viewBox="0 0 24 24">
+    <path d="M3 7h5l2 2h11v9a2 2 0 0 1-2 2H3z"/>
+  </symbol>
+  <symbol id="icon-cpu" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="16" height="16" rx="2"/>
+    <rect x="9" y="9" width="6" height="6"/>
+  </symbol>
+  <symbol id="icon-heartbeat" viewBox="0 0 24 24">
+    <path d="M3 12h4l2 4 3-8 2 4h5"/>
+  </symbol>
+  <symbol id="icon-broom" viewBox="0 0 24 24">
+    <path d="M3 20l6-6M7 14l6-6 4 4-6 6zM14 8l2-2 2 2-2 2z"/>
+  </symbol>
+  <symbol id="icon-branch" viewBox="0 0 24 24">
+    <path d="M6 3v6a6 6 0 0 0 6 6h6"/>
+    <circle cx="6" cy="3" r="2"/>
+    <circle cx="18" cy="15" r="2"/>
+  </symbol>
+  <symbol id="icon-layout" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="18" height="12" rx="2"/>
+    <rect x="3" y="18" width="18" height="3" rx="1.5"/>
+  </symbol>
+  <symbol id="icon-network-port" viewBox="0 0 24 24">
+    <path d="M12 3v6M6 21h12"/>
+    <rect x="8" y="9" width="8" height="6" rx="1"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="3" y="11" width="18" height="10" rx="2"/>
+    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+  </symbol>
+  <symbol id="icon-portfolio" viewBox="0 0 24 24">
+    <rect x="3" y="7" width="18" height="12" rx="2"/>
+    <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>
+  </symbol>
+
+  
+  <symbol id="icon-external" viewBox="0 0 24 24">
+    <path d="M14 3h7v7M10 14l11-11M21 14v7H3V3h7"/>
+  </symbol>
+  <symbol id="icon-phone" viewBox="0 0 24 24">
+    <path d="M22 16.92v2a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3 9.08 2 2 0 0 1 5 6.9h2a2 2 0 0 1 2 1.72c.12.9.34 1.77.65 2.6a2 2 0 0 1-.45 2.11L8.1 14.7a16 16 0  0 0 7.2 7.2l1.27-1.2a2 2 0 0 1 2.12-.45 17 17 0 0 0 2.31.67z"/>
+  </symbol>
+  <symbol id="icon-linkedin" viewBox="0 0 24 24">
+    <path d="M4.98 3.5A2.5 2.5 0 1 1 5 8.5a2.5 2.5 0 0 1-.02-5zM3 9h4v12H3zM10 9h3.8v1.7h.05c.53-.95 1.82-1.95 3.75-1.95 4.01 0 4.75 2.64 4.75 6.08V21h-4v-5.33c0-1.27-.02-2.9-1.77-2.9-1.77 0-2.04 1.38-2.04 2.8V21h-4z"/>
+  </symbol>
+</svg>
+
+</body>
+</html>
